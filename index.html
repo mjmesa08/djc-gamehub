@@ -909,6 +909,13 @@ body.night .bg{filter:brightness(.45) saturate(.8)}body.night .card,body.night .
 .btn.coral{background:#E21B3C;color:#fff}
 @media(max-width:760px){.acct-nm{display:none}}
 .lg-err{font-size:13px;background:#fff1f1;color:#a3122a;border:1px solid #f5b5bf;border-radius:12px;padding:10px 12px;margin-top:8px;line-height:1.45}
+.gn-pre{background:rgba(255,255,255,.1);border-radius:14px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.gn-pre summary{cursor:pointer;font-weight:800}
+.gn-pre textarea{width:100%;margin-top:8px;border-radius:10px;border:0;padding:8px;font:12px inherit;font-family:inherit;resize:vertical;box-sizing:border-box}
+.gn-al{max-height:180px;overflow-y:auto;margin-top:8px;display:flex;flex-direction:column;gap:3px}
+.gn-al div{display:flex;align-items:center;gap:6px;font-size:11px;background:rgba(255,255,255,.08);border-radius:8px;padding:3px 6px}
+.gn-al span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gn-al button{border:0;background:none;color:#fff;cursor:pointer;opacity:.7}
 </style>
 </head>
 <body>
@@ -4038,6 +4045,7 @@ async function startArcade(kind, opt) {
 /* ===================== TEACHER LOGIN (DepEd accounts approved by the owner) + GLASS SIDEBAR ===================== */
 const OWNER_EMAIL = "michealjohn.mesa@deped.gov.ph", ALLOWED_DOMAIN = "deped.gov.ph";
 const AUTH = { user: null, status: "out", ready: null, fa: null, auth: null, listeners: new Set() };
+const ekey = e => String(e || "").trim().toLowerCase().replace(/\./g, ",");
 const isOwner = () => !!AUTH.user && AUTH.user.email === OWNER_EMAIL;
 const okDomain = email => String(email || "").toLowerCase().endsWith("@" + ALLOWED_DOMAIN);
 async function initAuth() {
@@ -4059,8 +4067,10 @@ async function authResolve(u) {
     if (!okDomain(u.email)) { AUTH.status = "domain"; }
     else if (u.email === OWNER_EMAIL) { AUTH.status = "approved"; DB.update(`users/${u.uid}`, { email: u.email, name: u.name, photo: u.photo || "", status: "approved", last: DB.now(), owner: true }).catch(() => {}); }
     else {
-      let rec = null; try { rec = await DB.get(`users/${u.uid}`); } catch {}
-      if (!rec) { try { await DB.set(`users/${u.uid}`, { email: u.email, name: u.name || u.email, photo: u.photo || "", status: "pending", t: DB.now() }); } catch {} rec = { status: "pending" }; }
+      let rec = null, pre = false; try { rec = await DB.get(`users/${u.uid}`); } catch {}
+      try { pre = !!(await DB.get(`allow/${ekey(u.email)}`)); } catch {}
+      if (!rec) { const st = pre ? "approved" : "pending"; try { await DB.set(`users/${u.uid}`, { email: u.email, name: u.name || u.email, photo: u.photo || "", status: st, t: DB.now(), ...(pre ? { by: "pre-approved" } : {}) }); } catch {} rec = { status: st }; }
+      else if (rec.status === "pending" && pre) { try { await DB.update(`users/${u.uid}`, { status: "approved", by: "pre-approved" }); rec.status = "approved"; } catch {} }
       AUTH.status = rec.status === "approved" ? "approved" : rec.status === "rejected" ? "rejected" : "pending";
       if (AUTH.status === "approved") DB.update(`users/${u.uid}`, { last: DB.now(), name: u.name || rec.name || u.email, photo: u.photo || "" }).catch(() => {});
     }
@@ -4252,13 +4262,29 @@ async function navSub(kind, data) {
   const users = data || (await DB.get("users")) || {};
   const list = Object.entries(users).filter(([, x]) => x && x.email !== OWNER_EMAIL).sort((a, b) => ({ pending: 0, approved: 1, rejected: 2 }[a[1].status] ?? 3) - ({ pending: 0, approved: 1, rejected: 2 }[b[1].status] ?? 3) || (b[1].t || 0) - (a[1].t || 0));
   const pend = list.filter(([, x]) => x.status === "pending").length;
-  s.innerHTML = `<div class="gn-sh"><button class="gn-back" id="gnBack">‹</button><div><b>Approvals</b><small>${pend} waiting</small></div></div>
+  const allow = Object.keys((await DB.get("allow")) || {}).map(k => k.replace(/,/g, ".")).sort();
+  s.innerHTML = `<div class="gn-sh"><button class="gn-back" id="gnBack">‹</button><div><b>Approvals</b><small>${pend} waiting • ${allow.length} pre-approved</small></div></div>
+    <details class="gn-pre"><summary>➕ Pre-approve DepEd emails (${allow.length})</summary>
+      <textarea id="gnAllowTx" rows="4" placeholder="Paste emails, one per line or separated by commas"></textarea>
+      <button class="btn sm amber" id="gnAllowAdd" style="width:100%;margin-top:6px">Add to pre-approved list</button>
+      <div class="gn-al">${allow.map(e => `<div><span>${esc(e)}</span><button data-unallow="${esc(e)}" title="Remove from list">✕</button></div>`).join("") || '<p class="note" style="font-size:12px">No pre-approved emails yet.</p>'}</div></details>
     <div class="gn-ul">${list.length ? list.map(([uid, x]) => `<div class="gn-u ${x.status}"><div class="gn-av">${x.photo ? `<img src="${esc(x.photo)}" referrerpolicy="no-referrer" alt="">` : esc((x.name || x.email || "?")[0].toUpperCase())}</div>
       <div class="gn-ut"><b>${esc(x.name || x.email)}</b><small>${esc(x.email)}</small><span class="gn-st">${x.status}</span></div>
       <div class="gn-ua">${x.status !== "approved" ? `<button data-ap="${uid}" title="Approve">✓</button>` : ""}${x.status !== "rejected" ? `<button data-rj="${uid}" title="${x.status === "approved" ? "Remove access" : "Reject"}">✕</button>` : `<button data-del="${uid}" title="Delete request">🗑</button>`}</div></div>`).join("")
     : `<p class="note" style="text-align:center;padding:20px">No requests yet. Teachers appear here after they sign in with their DepEd account.</p>`}</div>
     <p class="note" style="text-align:center;font-size:12px">Only you (${OWNER_EMAIL}) can see this.</p>`;
   $("#gnBack").onclick = () => { s.classList.remove("show"); };
+  const det = s.querySelector(".gn-pre"); if (navSub.preOpen) det.open = true; det.ontoggle = () => navSub.preOpen = det.open;
+  $("#gnAllowAdd").onclick = async () => {
+    const list = [...new Set(($("#gnAllowTx").value.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g) || []).map(e => e.toLowerCase()))];
+    const ok = list.filter(okDomain), bad = list.filter(e => !okDomain(e));
+    if (!ok.length) return toast(bad.length ? "Only @" + ALLOWED_DOMAIN + " emails can be added" : "Paste at least one email");
+    const upd = {}; ok.forEach(e => upd[ekey(e)] = true); await DB.update("allow", upd);
+    // also approve teachers who already signed in and are waiting
+    const okSet = new Set(ok); await Promise.all(Object.entries(users).filter(([, x]) => x && x.status === "pending" && okSet.has(x.email)).map(([uid]) => DB.update(`users/${uid}`, { status: "approved", by: OWNER_EMAIL, at: DB.now() })));
+    toast(`✓ ${ok.length} email(s) pre-approved` + (bad.length ? ` • ${bad.length} skipped (not DepEd)` : "")); navSub("approvals");
+  };
+  s.querySelectorAll("[data-unallow]").forEach(b => b.onclick = async () => { if (!confirm("Remove " + b.dataset.unallow + " from the pre-approved list?\n(If they already signed in, use ✕ on their name to remove access.)")) return; await DB.remove("allow/" + ekey(b.dataset.unallow)); navSub("approvals"); });
   s.querySelectorAll("[data-ap]").forEach(b => b.onclick = async () => { await DB.update(`users/${b.dataset.ap}`, { status: "approved", by: OWNER_EMAIL, at: DB.now() }); toast("Approved ✓"); navSub("approvals"); });
   s.querySelectorAll("[data-rj]").forEach(b => b.onclick = async () => { const x = users[b.dataset.rj]; if (!confirm(`${x.status === "approved" ? "Remove access for" : "Reject"} ${x.email}?`)) return; await DB.update(`users/${b.dataset.rj}`, { status: "rejected", by: OWNER_EMAIL, at: DB.now() }); navSub("approvals"); });
   s.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { await DB.remove(`users/${b.dataset.del}`); navSub("approvals"); });
