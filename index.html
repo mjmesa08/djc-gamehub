@@ -787,6 +787,122 @@ body.xmas .fzbar{padding-top:24px}
 .wd-count{text-align:center;font-size:18px;margin:6px 0 12px;min-height:48px}
 .wd-count b{font-size:24px;color:#FFD166}
 .wd-hist{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+/* ===== GATE / LOGIN ===== */
+.gate{min-height:calc(100vh - 40px);display:grid;place-items:center;align-content:center;gap:18px;padding:30px 16px;text-align:center}
+.gate-hero{display:flex;flex-direction:column;align-items:center}
+.gate-logo{width:92px;height:92px;margin-bottom:8px}
+.gate-hero h1{margin:4px 0}.gate-hero .sub{opacity:.85;margin:0 0 6px}
+.gate-parade{display:flex;gap:6px;margin:16px 0 22px;flex-wrap:wrap;justify-content:center}
+.gate-parade span{display:inline-block;animation:gbob 1.6s ease-in-out infinite}
+@keyframes gbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px) rotate(-4deg)}}
+.glassbtn{position:relative;font:900 20px/1 inherit;font-family:inherit;color:#fff;padding:18px 34px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.06));backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 18px rgba(0,0,0,.15),0 12px 34px rgba(0,0,0,.35);cursor:pointer;display:inline-flex;gap:10px;align-items:center;transition:transform .2s}
+.glassbtn:hover{transform:translateY(-3px) scale(1.03)}
+.glassbtn::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:250% 100%;animation:gshine 3s linear infinite;pointer-events:none}
+@keyframes gshine{from{background-position:150% 0}to{background-position:-100% 0}}
+.gate-join{max-width:360px;width:100%;text-align:left}
+/* intro animation */
+.li-ov{position:fixed;inset:0;z-index:200;background:rgba(10,0,40,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;overflow:hidden;animation:fadeIn .25s}
+.li-stage{position:relative;width:1px;height:1px}
+.li-c{position:absolute;left:0;top:0;transform:translate(-50%,-50%);animation:liIn .7s cubic-bezier(.2,1.4,.4,1) both,liHop .45s ease-in-out .9s 2 alternate;animation-delay:calc(var(--i)*.08s),calc(.8s + var(--i)*.05s)}
+@keyframes liIn{from{transform:translate(calc(-50% + var(--sx)),-50%) rotate(-30deg);opacity:0}to{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty)));opacity:1}}
+@keyframes liHop{from{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty)))}to{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty) - 34px)) rotate(8deg)}}
+.li-ov.open .li-c{transition:transform .5s cubic-bezier(.6,-.4,.7,1),opacity .5s;animation:none;transform:translate(-50%,-50%) scale(.2);opacity:0}
+.li-blob{position:absolute;left:0;top:0;width:60px;height:60px;transform:translate(-50%,-50%) scale(0);border-radius:40%;background:linear-gradient(135deg,rgba(255,255,255,.35),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.li-ov.open .li-blob{animation:liBlob .7s cubic-bezier(.3,1.3,.5,1) forwards}
+@keyframes liBlob{0%{transform:translate(-50%,-50%) scale(0);border-radius:50%}60%{border-radius:38% 62% 55% 45%}100%{transform:translate(-50%,-50%) scale(14,9);border-radius:12%}}
+@keyframes fadeIn{from{opacity:0}}
+/* liquid glass card */
+.lg-ov{position:fixed;inset:0;z-index:190;display:grid;place-items:center;padding:16px;background:rgba(10,0,40,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.lg-card{position:relative;width:min(860px,100%);min-height:440px;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px;border-radius:30px;color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 40px rgba(255,255,255,.08),0 30px 80px rgba(0,0,0,.45);animation:lgPop .6s cubic-bezier(.2,1.3,.4,1)}
+.lg-ov.now .lg-card{animation:none}
+@keyframes lgPop{0%{transform:scale(.6);border-radius:45%;opacity:0;filter:blur(10px)}60%{border-radius:40px;filter:blur(0)}100%{transform:scale(1);opacity:1}}
+.lg-side,.lg-form{border-radius:22px;padding:26px;display:flex;flex-direction:column;transition:transform .55s cubic-bezier(.6,0,.3,1)}
+.lg-side{justify-content:flex-end;background:linear-gradient(160deg,rgba(123,97,255,.55),rgba(0,180,216,.35));border:1px solid rgba(255,255,255,.3)}
+.lg-form{justify-content:center;background:rgba(255,255,255,.88);color:var(--ink);gap:8px}
+.lg-card.flip .lg-side{transform:translateX(calc(100% + 14px))}.lg-card.flip .lg-form{transform:translateX(calc(-100% - 14px))}
+.lg-tag{align-self:flex-start;font-size:12px;font-weight:800;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);padding:6px 12px;border-radius:999px;margin-bottom:auto}
+.lg-side h2{font-size:32px;line-height:1.1;margin:18px 0 8px}.lg-side p{opacity:.9;margin:0 0 16px;font-size:14px}
+.lg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lg-stats div{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:10px}
+.lg-stats b{display:block;font-size:20px}.lg-stats span{font-size:11px;opacity:.85}
+.lg-brand{display:flex;gap:8px;align-items:center;font-weight:900;font-size:14px;margin-bottom:auto}.lg-brand img{width:28px;height:28px}
+.lg-form h2{margin:0;font-size:28px;color:var(--ink)}.lg-form .note{color:#5a6680}
+.lg-google{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;padding:14px;border-radius:14px;border:1px solid #d6dbe6;background:#fff;color:#1f2a44;font:800 15px inherit;font-family:inherit;cursor:pointer;margin-top:10px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.lg-google:hover{background:#f4f6fb}.lg-google.dark{background:#13233F;color:#fff;border-color:#13233F}
+.lg-google:disabled{opacity:.6;cursor:wait}
+.lg-pill{font-size:12px;background:#eef1ff;color:#4a3fb3;border-radius:12px;padding:10px 12px;margin-top:6px}
+.lg-switch{font-size:13px;color:#5a6680;margin:auto 0 0}.lg-switch a{color:#7B61FF;font-weight:800}
+.lg-steps{margin:6px 0;padding-left:20px;color:#36415c;font-size:14px;line-height:1.6}
+.lg-in{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}.lg-in p{margin:0;color:#36415c}
+.lg-check{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:900;color:#fff;background:linear-gradient(135deg,#26890C,#0E9F8E);animation:lgPop .5s}
+.lg-x{position:absolute;top:-12px;right:-12px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.25);backdrop-filter:blur(10px);color:#fff;font-size:16px;cursor:pointer}
+@media(max-width:720px){.lg-card{grid-template-columns:1fr}.lg-side{display:none}.lg-card.flip .lg-form{transform:none}}
+/* ===== GLASS SIDEBAR ===== */
+body.has-nav #app{padding-left:84px;transition:padding .35s}
+body.has-nav.nav-open #app{padding-left:280px}
+.gnav{position:fixed;left:12px;top:12px;bottom:12px;z-index:85;width:60px;display:flex;transition:width .35s cubic-bezier(.4,0,.2,1)}
+.gnav.open{width:256px}
+.gn-main,.gn-subp{position:absolute;inset:0;display:flex;flex-direction:column;gap:4px;padding:10px 8px;border-radius:24px;color:#fff;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 18px 50px rgba(0,0,0,.35)}
+.gn-subp{transform:translateX(-110%);opacity:0;transition:transform .4s cubic-bezier(.4,0,.2,1),opacity .3s;pointer-events:none}
+.gn-subp.show{transform:none;opacity:1;pointer-events:auto}
+.gn-head{display:flex;align-items:center;gap:8px;min-height:44px;position:relative}
+.gn-logo{width:42px;height:42px;flex:none;border-radius:14px;background:rgba(255,255,255,.9);display:grid;place-items:center;cursor:pointer;margin-left:1px}.gn-logo img{width:34px;height:34px}
+.gn-ttl{min-width:0;flex:1;white-space:nowrap;overflow:hidden}.gn-ttl b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}.gn-ttl small{display:block;font-size:11px;opacity:.7;overflow:hidden;text-overflow:ellipsis}
+.gn-tog{position:absolute;right:-20px;top:10px;width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(30,10,80,.7);color:#fff;cursor:pointer;font-weight:900;line-height:1;transition:transform .35s}
+.gnav.open .gn-tog{right:4px;transform:rotate(180deg)}
+.gnav:not(.open) .gn-tog{right:-6px;top:-4px}
+.gn-search{display:flex;align-items:center;gap:6px;height:38px;border-radius:12px;background:rgba(255,255,255,.12);padding:0 11px;margin:6px 0;cursor:text}
+.gn-search input{flex:1;min-width:0;background:none;border:0;color:#fff;font:600 13px inherit;font-family:inherit;outline:0;padding:0}.gn-search input::placeholder{color:rgba(255,255,255,.6)}
+.gn-search kbd{font-size:10px;background:rgba(255,255,255,.18);border-radius:6px;padding:2px 5px}
+.gn-list{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.gn-sec{font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;opacity:.55;padding:10px 12px 4px;white-space:nowrap;height:28px}
+.gn-item{position:relative;display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border-radius:12px;cursor:pointer;white-space:nowrap;font-weight:700;font-size:14px;transition:background .2s}
+.gn-item:hover{background:rgba(255,255,255,.12)}
+.gn-item.on{background:rgba(255,255,255,.88);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.gn-ic{width:24px;flex:none;text-align:center;font-size:18px}
+.gn-tx{flex:1;overflow:hidden}
+.gn-badge{font-size:10px;font-weight:900;background:rgba(255,255,255,.2);border-radius:999px;padding:2px 7px}.gn-badge.hot{background:#B7F34A;color:#1b2b00}
+.gn-car{opacity:.6;font-size:12px;transition:transform .25s}.gn-item.exp .gn-car{transform:rotate(180deg)}
+.gn-kids{display:none;padding:2px 0 4px 34px}.gn-kids.show{display:block}
+.gn-kid{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:10px;font-size:13px;cursor:pointer;white-space:nowrap;opacity:.9}.gn-kid:hover,.gn-kid.on{background:rgba(255,255,255,.14)}
+.gn-kid i{width:7px;height:7px;border-radius:50%}
+.gn-tip{position:absolute;left:58px;background:rgba(20,10,60,.92);color:#fff;font-size:12px;padding:5px 10px;border-radius:8px;opacity:0;pointer-events:none;transform:translateX(-6px);transition:.2s;z-index:3}
+.gnav:not(.open) .gn-item:hover .gn-tip{opacity:1;transform:none}
+.gnav:not(.open) .gn-ttl,.gnav:not(.open) .gn-tx,.gnav:not(.open) .gn-badge,.gnav:not(.open) .gn-car,.gnav:not(.open) .gn-search input,.gnav:not(.open) .gn-search kbd,.gnav:not(.open) .gn-kids,.gnav:not(.open) .gn-sw{display:none}
+.gnav:not(.open) .gn-sec{font-size:0;height:12px;padding:0;margin:6px 10px;border-top:1px solid rgba(255,255,255,.2)}
+.gnav:not(.open) .gn-search{width:42px;padding:0;justify-content:center}
+.gnav:not(.open) .gn-item{justify-content:center;padding:0}
+.gnav:not(.open) .gn-list{overflow:visible}
+.gn-night{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;white-space:nowrap;font-size:14px;font-weight:700}
+.gn-sw{position:relative;width:40px;height:22px;flex:none}.gn-sw input{opacity:0;width:0;height:0}
+.gn-sw i{position:absolute;inset:0;border-radius:999px;background:rgba(255,255,255,.25);cursor:pointer;transition:.25s}
+.gn-sw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.25s}
+.gn-sw input:checked+i{background:#B7F34A}.gn-sw input:checked+i::after{transform:translateX(18px)}
+.gn-user{position:relative;display:flex;align-items:center;gap:8px;padding:8px 4px;border-top:1px solid rgba(255,255,255,.18);cursor:pointer;white-space:nowrap}
+.gn-av{position:relative;width:38px;height:38px;flex:none;border-radius:50%;background:#B7F34A;color:#1b2b00;font-weight:900;display:grid;place-items:center;overflow:visible}
+.gn-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.gn-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#2ecc71;border:2px solid #fff}
+.gn-menu{position:absolute;bottom:56px;left:4px;right:4px;min-width:160px;background:rgba(255,255,255,.95);color:var(--ink);border-radius:12px;padding:6px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.3)}.gn-menu.show{display:block}
+.gn-mi{padding:10px;border-radius:8px;font-weight:800;font-size:14px}.gn-mi:hover{background:#eef1ff}
+.gn-sh{display:flex;align-items:center;gap:10px;padding:6px 4px 10px}.gn-sh b{display:block}.gn-sh small{opacity:.7;font-size:12px}
+.gn-back{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer}
+.gn-ul{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.gn-u{display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;background:rgba(255,255,255,.1)}
+.gn-u.pending{background:rgba(183,243,74,.16);border:1px solid rgba(183,243,74,.5)}.gn-u.rejected{opacity:.55}
+.gn-ut{flex:1;min-width:0}.gn-ut b,.gn-ut small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gn-ut b{font-size:13px}.gn-ut small{font-size:11px;opacity:.75}
+.gn-st{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:1px;opacity:.8}
+.gn-ua{display:flex;gap:4px}.gn-ua button{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;font-weight:900;background:rgba(255,255,255,.9);color:var(--ink)}
+.gn-ua [data-ap]{background:#B7F34A}
+.gn-burger{display:none}
+body.night .bg{filter:brightness(.45) saturate(.8)}body.night .card,body.night .panel{filter:brightness(.88)}
+@media(max-width:760px){
+ body.has-nav #app,body.has-nav.nav-open #app{padding-left:0}
+ .gnav{left:-300px;width:256px!important;transition:left .35s}
+ .gnav.mob{left:10px}.gnav.mob .gn-tog{display:none}
+ .gnav .gn-ttl,.gnav .gn-tx,.gnav .gn-badge,.gnav .gn-car,.gnav .gn-search input,.gnav .gn-search kbd,.gnav .gn-sw{display:revert}
+ .gn-burger{display:block;position:fixed;left:12px;bottom:14px;z-index:86;width:50px;height:50px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(60,20,140,.6);backdrop-filter:blur(12px);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+ .gnav.mob .gn-burger{left:226px}
+}
 </style>
 </head>
 <body>
@@ -1221,7 +1337,7 @@ async function initDB() {
   if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey) {
     const fa = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
     const fd = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
-    const d = fd.getDatabase(fa.initializeApp(FIREBASE_CONFIG));
+    const fbApp = fa.initializeApp(FIREBASE_CONFIG); window.FB_APP = fbApp; const d = fd.getDatabase(fbApp);
     let offset = 0; fd.onValue(fd.ref(d, ".info/serverTimeOffset"), s => offset = s.val() || 0);
     const r = p => fd.ref(d, p);
     DB = { live: true, set: (p, v) => fd.set(r(p), v), update: (p, v) => fd.update(r(p), v), get: async p => (await fd.get(r(p))).val(), remove: p => fd.remove(r(p)), on: (p, cb) => fd.onValue(r(p), s => cb(s.val())), now: () => Date.now() + offset };
@@ -1284,6 +1400,7 @@ function sentenceHTML(q, fillText, cls = "blank") { return esc(q).replace("____"
 /* ===================== ROUTER (host side) ===================== */
 const nav = { track: null, cluster: null, grade: null, subject: null, topic: null };
 function go(where) {
+  if (typeof AUTH !== "undefined" && AUTH.status !== "approved") return viewGate();
   cleanup(); AUDIO.music("home"); document.body.classList.toggle("home", where === "home");
   if (where === "home") { Object.assign(nav, { track: null, cluster: null, grade: null, subject: null, topic: null }); return viewHome(); }
   if (where === "wheel" || where === "picker") return viewPicker();
@@ -3911,6 +4028,223 @@ async function startArcade(kind, opt) {
   end.querySelector("#ahome").onclick = () => { alive = false; stream && stream.getTracks().forEach(t => t.stop()); window.removeEventListener("resize", resize); wrap.remove(); go("home"); };
 }
 
+/* ===================== TEACHER LOGIN (DepEd accounts approved by the owner) + GLASS SIDEBAR ===================== */
+const OWNER_EMAIL = "michealjohn.mesa@deped.gov.ph", ALLOWED_DOMAIN = "deped.gov.ph";
+const AUTH = { user: null, status: "out", ready: null, fa: null, auth: null, listeners: new Set() };
+const isOwner = () => !!AUTH.user && AUTH.user.email === OWNER_EMAIL;
+const okDomain = email => String(email || "").toLowerCase().endsWith("@" + ALLOWED_DOMAIN);
+async function initAuth() {
+  if (DB.live && window.FB_APP) {
+    const fa = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    AUTH.fa = fa; AUTH.auth = fa.getAuth(window.FB_APP);
+    try { await fa.setPersistence(AUTH.auth, fa.browserLocalPersistence); } catch {}
+    try { await fa.getRedirectResult(AUTH.auth); } catch (e) { AUTH.err = e.code; }
+    await new Promise(res => { const off = fa.onAuthStateChanged(AUTH.auth, async u => { await authResolve(u ? { uid: u.uid, email: (u.email || "").toLowerCase(), name: u.displayName || "", photo: u.photoURL || "", verified: u.emailVerified } : null); res(); }); });
+  } else {
+    // DEMO MODE (no Firebase): pretend sign-in so the screens can be tested
+    let u = null; try { u = JSON.parse(sessionStorage.getItem("djc_demo_user") || "null"); } catch {}
+    await authResolve(u);
+  }
+}
+async function authResolve(u) {
+  AUTH.user = u; AUTH.status = "out";
+  if (u) {
+    if (!okDomain(u.email)) { AUTH.status = "domain"; }
+    else if (u.email === OWNER_EMAIL) { AUTH.status = "approved"; DB.update(`users/${u.uid}`, { email: u.email, name: u.name, photo: u.photo || "", status: "approved", last: DB.now(), owner: true }).catch(() => {}); }
+    else {
+      let rec = null; try { rec = await DB.get(`users/${u.uid}`); } catch {}
+      if (!rec) { try { await DB.set(`users/${u.uid}`, { email: u.email, name: u.name || u.email, photo: u.photo || "", status: "pending", t: DB.now() }); } catch {} rec = { status: "pending" }; }
+      AUTH.status = rec.status === "approved" ? "approved" : rec.status === "rejected" ? "rejected" : "pending";
+      if (AUTH.status === "approved") DB.update(`users/${u.uid}`, { last: DB.now(), name: u.name || rec.name || u.email, photo: u.photo || "" }).catch(() => {});
+    }
+  }
+  AUTH.listeners.forEach(f => f());
+}
+async function authSignIn() {
+  if (!AUTH.auth) {
+    const email = (prompt("DEMO MODE: type a test email", OWNER_EMAIL) || "").trim().toLowerCase(); if (!email) return;
+    const u = { uid: "demo_" + email.replace(/[^a-z0-9]/g, "_"), email, name: email.split("@")[0], photo: "", verified: true };
+    sessionStorage.setItem("djc_demo_user", JSON.stringify(u)); return authResolve(u);
+  }
+  const fa = AUTH.fa, p = new fa.GoogleAuthProvider();
+  p.setCustomParameters({ hd: ALLOWED_DOMAIN, prompt: "select_account", login_hint: "@" + ALLOWED_DOMAIN });
+  try { await fa.signInWithPopup(AUTH.auth, p); }
+  catch (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") return fa.signInWithRedirect(AUTH.auth, p);
+    if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") toast("Sign-in failed: " + (e.code || e.message));
+  }
+}
+async function authSignOut() {
+  if (AUTH.auth) await AUTH.fa.signOut(AUTH.auth); else { sessionStorage.removeItem("djc_demo_user"); await authResolve(null); }
+  document.body.classList.remove("has-nav", "nav-open"); $("#gnav")?.remove(); viewGate();
+}
+
+/* ---------------- GATE / LANDING ---------------- */
+function viewGate(msg) {
+  cleanup(); document.body.classList.remove("home", "has-nav", "nav-open"); $("#gnav")?.remove(); AUDIO.music("home");
+  app.innerHTML = `<div class="gate">
+    <div class="gate-hero"><div class="logo gate-logo"><img src="img/logo.png" alt="LPCNSHS-DJC logo"></div>
+      <h1 class="logotype">DJC <span>GAMEHub</span></h1>
+      <p class="sub">Doña Josefa Campus: Gamified Activities for Meaningful Engagement Hub</p>
+      <div class="gate-parade">${["chick", "frog", "tarsier", "monkey", "panda", "unicorn", "owl"].map((c, i) => `<span style="animation-delay:${i * .12}s">${cubby(c, 62)}</span>`).join("")}</div>
+      <button class="glassbtn" id="gLogin"><span>🔐</span> Teacher Login</button>
+      <p class="note" style="margin-top:10px">For DepEd teachers (@deped.gov.ph) approved by the owner.</p>
+    </div>
+    <div class="gate-join panel"><b>🎮 Learner? Join a game</b><p class="note" style="margin:4px 0 10px">No login needed. Type the PIN on the screen.</p>
+      <div class="row" style="flex-wrap:nowrap"><input id="gPin" inputmode="numeric" maxlength="6" placeholder="Game PIN" style="text-align:center;font-size:22px;letter-spacing:4px"><button class="btn amber" id="gJoin">Join</button></div></div>
+  </div>`;
+  bindMute(app);
+  const join = () => { const p = $("#gPin").value.trim(); if (!/^\d{6}$/.test(p)) return toast("Type the 6-digit PIN"); playerJoin(p); };
+  $("#gJoin").onclick = join; $("#gPin").onkeydown = e => { if (e.key === "Enter") join(); };
+  $("#gLogin").onclick = () => loginIntro();
+  if (AUTH.user && AUTH.status !== "approved") showLoginCard(true);
+  if (msg) toast(msg);
+}
+/* boxy characters run in, jump, then a liquid-glass blob opens into the login card */
+function loginIntro() {
+  AUDIO.sfx("correct");
+  const o = document.createElement("div"); o.className = "li-ov";
+  const cast = ["chick", "frog", "tarsier", "monkey", "panda", "unicorn", "owl", "robot"];
+  o.innerHTML = `<div class="li-stage">${cast.map((c, i) => { const a = (i / cast.length) * Math.PI * 2 - Math.PI / 2; return `<span class="li-c" style="--i:${i};--tx:${Math.cos(a) * 190}px;--ty:${Math.sin(a) * 120}px;--sx:${(i % 2 ? 1 : -1) * (60 + Math.random() * 40)}vw">${cubby(c, 84)}</span>`; }).join("")}<div class="li-blob"></div></div>`;
+  document.body.appendChild(o);
+  [0, 350, 700, 1050].forEach(t => setTimeout(() => beep("tick"), t));
+  setTimeout(() => { o.classList.add("open"); beep("go"); }, 1600);
+  setTimeout(() => { o.remove(); showLoginCard(); }, 2300);
+}
+function showLoginCard(skipAnim) {
+  $(".lg-ov")?.remove();
+  const o = document.createElement("div"); o.className = "lg-ov" + (skipAnim ? " now" : "");
+  o.innerHTML = `<div class="lg-card" id="lgCard">
+    <div class="lg-side"><div class="lg-tag">🏫 LPCNSHS – Doña Josefa Campus</div>
+      <h2 id="lgSideT">Pick up where<br>you left off</h2><p id="lgSideP">Quizzes, live boards, word clouds, 34 LaroLab games and camera arcade, all in one place.</p>
+      <div class="lg-stats"><div><b>34+</b><span>Game templates</span></div><div><b>QR</b><span>Learners join</span></div><div><b>₱0</b><span>Free forever</span></div></div></div>
+    <div class="lg-form" id="lgForm"></div>
+    <button class="lg-x" id="lgX" title="Close">✕</button></div>`;
+  document.body.appendChild(o);
+  o.querySelector("#lgX").onclick = () => o.remove();
+  let mode = "in";
+  const render = () => {
+    const F = o.querySelector("#lgForm"), u = AUTH.user, st = AUTH.status;
+    o.querySelector("#lgCard").classList.toggle("flip", mode === "join");
+    if (u && st === "approved") {
+      F.innerHTML = `<div class="lg-in"><div class="lg-check">✓</div><h2>You are in</h2><p class="note">${esc(u.email)}</p><button class="btn amber big" id="lgGo">Go to dashboard →</button></div>`;
+      AUDIO.sfx("bell"); confetti(90);
+      F.querySelector("#lgGo").onclick = () => { o.remove(); enterApp(); }; setTimeout(() => { if (o.isConnected) { o.remove(); enterApp(); } }, 2200); return;
+    }
+    if (u && st === "pending") {
+      F.innerHTML = `<div class="lg-in">${cubby("tarsier", 90)}<h2>Request sent</h2><p>Hi <b>${esc(u.name || u.email)}</b>! Your access is waiting for approval by the owner (Sir Mesa).</p><p class="note">${esc(u.email)}</p><p class="note">This page opens by itself once you are approved.</p><button class="btn ghost" id="lgOut">Use another account</button></div>`;
+      F.querySelector("#lgOut").onclick = () => { o.remove(); authSignOut(); };
+      const off = DB.on(`users/${u.uid}/status`, v => { if (v === "approved" && AUTH.status !== "approved") { AUTH.status = "approved"; off && off(); render(); } });
+      return;
+    }
+    if (u && (st === "rejected" || st === "domain")) {
+      F.innerHTML = `<div class="lg-in">${cubby("panda", 90)}<h2>${st === "domain" ? "DepEd account only" : "Access not approved"}</h2><p>${st === "domain" ? `<b>${esc(u.email)}</b> is not a @${ALLOWED_DOMAIN} account. Please sign in with your DepEd email.` : "Your request was not approved. Please contact the owner (Sir Mesa)."}</p><button class="btn amber" id="lgOut">Sign in with another account</button></div>`;
+      F.querySelector("#lgOut").onclick = async () => { o.remove(); await authSignOut(); }; return;
+    }
+    F.innerHTML = mode === "in" ? `
+      <div class="lg-brand"><img src="img/logo.png" alt=""> DJC GAMEHub</div>
+      <h2>Welcome back</h2><p class="note">Sign in with your DepEd Google account.</p>
+      <button class="lg-google" id="lgG"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with DepEd Google</button>
+      <div class="lg-pill">🔒 Only <b>@${ALLOWED_DOMAIN}</b> accounts approved by the owner can enter.</div>
+      <p class="lg-switch">New teacher? <a href="#" id="lgJoin">Request access</a></p>`
+    : `
+      <h2>Join us</h2><p class="note">Request access to DJC GAMEHub.</p>
+      <ol class="lg-steps"><li>Sign in with your <b>@${ALLOWED_DOMAIN}</b> Google account.</li><li>Your request goes to the owner, Sir Mesa.</li><li>Once approved, you can use all the tools.</li></ol>
+      <button class="lg-google dark" id="lgG">Request access with DepEd Google</button>
+      <p class="lg-switch">Already approved? <a href="#" id="lgIn">Sign in</a></p>`;
+    F.querySelector("#lgG").onclick = async () => { F.querySelector("#lgG").disabled = true; await authSignIn(); render(); if (o.isConnected && F.querySelector("#lgG")) F.querySelector("#lgG").disabled = false; };
+    F.querySelector("#lgJoin") && (F.querySelector("#lgJoin").onclick = e => { e.preventDefault(); mode = "join"; render(); });
+    F.querySelector("#lgIn") && (F.querySelector("#lgIn").onclick = e => { e.preventDefault(); mode = "in"; render(); });
+  };
+  render();
+  const relisten = () => o.isConnected && render(); AUTH.listeners.add(relisten);
+}
+function enterApp() { buildNav(); go("home"); }
+
+/* ---------------- GLASS SIDEBAR ---------------- */
+const NAV = [
+  { sec: "Main" },
+  { id: "home", ic: "🏠", t: "Home" },
+  { id: "quiz", ic: "🎓", t: "Host a Quiz" },
+  { id: "timer", ic: "⏱️", t: "Timer" },
+  { id: "picker", ic: "🎲", t: "Name Picker" },
+  { sec: "Teacher Tools" },
+  { id: "meter", ic: "☁️", t: "JosefianMeter" },
+  { id: "frizie", ic: "🔍", t: "Frizie" },
+  { id: "board", ic: "📌", t: "PadBoard" },
+  { id: "laro", ic: "🧩", t: "LaroLab" },
+  { id: "kit", ic: "🎒", t: "DJCKit", badge: "Soon" },
+  { sec: "Games" },
+  { id: "words", ic: "🔤", t: "Word Games", kids: [{ id: "spell", t: "Spelling Race", dot: "#FFB703" }, { id: "wordle", t: "Wordle", dot: "#26890C" }] },
+  { id: "arcade", ic: "🕹️", t: "Arcade (Camera)", kids: [{ id: "duel", t: "Duel Fowl", dot: "#E21B3C" }, { id: "fruit", t: "Slice Frenzy", dot: "#F25C54" }, { id: "flap", t: "Chick Rocket", dot: "#00B4D8" }] },
+];
+function navGo(id) {
+  if (id === "quiz") { go("home"); setTimeout(() => { const t = [...document.querySelectorAll(".sec-title")].find(x => x.textContent.includes("Host a Quiz")); t && t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); return; }
+  if (id === "kit") return kitSoon();
+  if (id === "duel") { cleanup(); return viewDuelFowlSetup(); }
+  if (id === "fruit" || id === "flap") { cleanup(); return viewArcadeSetup(id); }
+  if (id === "approvals") return navSub("approvals");
+  go(id === "home" ? "home" : id);
+}
+function buildNav() {
+  $("#gnav")?.remove(); document.body.classList.add("has-nav");
+  const u = AUTH.user || { email: "", name: "" }, open = localStorage.getItem("djc_nav_open") === "1", night = localStorage.getItem("djc_night") === "1";
+  document.body.classList.toggle("night", night);
+  const n = document.createElement("aside"); n.id = "gnav"; n.className = "gnav" + (open ? " open" : ""); document.body.classList.toggle("nav-open", open);
+  const items = NAV.concat(isOwner() ? [{ sec: "Owner" }, { id: "approvals", ic: "🛡️", t: "Approvals", badge: "0", bid: "apB" }] : []);
+  n.innerHTML = `
+  <div class="gn-main">
+    <div class="gn-head"><div class="gn-logo" data-nav="home"><img src="img/logo.png" alt=""></div><div class="gn-ttl"><b>DJC GAMEHub</b><small>Teacher workspace</small></div><button class="gn-tog" id="gnTog" title="Expand">›</button></div>
+    <div class="gn-search"><span>🔍</span><input id="gnQ" placeholder="Search tools"><kbd>⌘K</kbd></div>
+    <nav class="gn-list" id="gnList">${items.map(it => it.sec ? `<div class="gn-sec">${it.sec}</div>` : `
+      <div class="gn-item" data-nav="${it.id}" data-t="${it.t.toLowerCase()}"><span class="gn-ic">${it.ic}</span><span class="gn-tx">${it.t}</span>${it.badge ? `<span class="gn-badge" ${it.bid ? `id="${it.bid}"` : ""}>${it.badge}</span>` : ""}${it.kids ? `<span class="gn-car">⌃</span>` : ""}<span class="gn-tip">${it.t}</span></div>
+      ${it.kids ? `<div class="gn-kids" data-k="${it.id}">${it.kids.map(k => `<div class="gn-kid" data-nav="${k.id}" data-t="${k.t.toLowerCase()}"><i style="background:${k.dot}"></i>${k.t}</div>`).join("")}</div>` : ""}`).join("")}</nav>
+    <div class="gn-night"><span class="gn-ic">🌙</span><span class="gn-tx">Night mode</span><label class="gn-sw"><input type="checkbox" id="gnNight" ${night ? "checked" : ""}><i></i></label></div>
+    <div class="gn-user" id="gnUser"><div class="gn-av">${u.photo ? `<img src="${esc(u.photo)}" referrerpolicy="no-referrer" alt="">` : esc((u.name || u.email || "?")[0].toUpperCase())}<i></i></div><div class="gn-ttl"><b>${esc(u.name || u.email.split("@")[0])}</b><small>${esc(u.email)}</small></div><span class="gn-car">⇅</span>
+      <div class="gn-menu" id="gnMenu"><div class="gn-mi" id="gnOut">🚪 Sign out</div></div></div>
+  </div>
+  <div class="gn-subp" id="gnSub"></div>
+  <button class="gn-burger" id="gnBurger" title="Menu">☰</button>`;
+  document.body.appendChild(n);
+  const setOpen = v => { n.classList.toggle("open", v); document.body.classList.toggle("nav-open", v); localStorage.setItem("djc_nav_open", v ? "1" : "0"); $("#gnTog").title = v ? "Collapse" : "Expand"; };
+  $("#gnTog").onclick = () => setOpen(!n.classList.contains("open"));
+  $("#gnBurger").onclick = () => n.classList.toggle("mob");
+  n.querySelectorAll("[data-nav]").forEach(el => el.onclick = e => {
+    const id = el.dataset.nav, it = NAV.find(x => x.id === id);
+    if (it && it.kids) { if (!n.classList.contains("open")) setOpen(true); n.querySelector(`[data-k="${id}"]`).classList.toggle("show"); el.classList.toggle("exp"); return; }
+    n.querySelectorAll(".gn-item,.gn-kid").forEach(x => x.classList.remove("on")); el.classList.add("on"); n.classList.remove("mob"); navGo(id);
+  });
+  $("#gnQ").oninput = e => { const q = e.target.value.trim().toLowerCase(); if (q && !n.classList.contains("open")) setOpen(true);
+    n.querySelectorAll(".gn-item,.gn-kid").forEach(x => x.style.display = !q || x.dataset.t.includes(q) ? "" : "none");
+    n.querySelectorAll(".gn-kids").forEach(k => k.classList.toggle("show", !!q && [...k.children].some(c => c.style.display !== "none"))); };
+  $("#gnQ").onfocus = () => setOpen(true);
+  if (window.__djcKs) window.removeEventListener("keydown", window.__djcKs);
+  const ks = window.__djcKs = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(true); $("#gnQ").focus(); } };
+  window.addEventListener("keydown", ks);
+  $("#gnNight").onchange = e => { document.body.classList.toggle("night", e.target.checked); localStorage.setItem("djc_night", e.target.checked ? "1" : "0"); };
+  $("#gnUser").onclick = e => { if (e.target.id === "gnOut") return; $("#gnMenu").classList.toggle("show"); };
+  $("#gnOut").onclick = () => authSignOut();
+  if (isOwner()) DB.on("users", v => { const pend = Object.values(v || {}).filter(x => x && x.status === "pending").length; const b = $("#apB"); if (b) { b.textContent = pend; b.classList.toggle("hot", pend > 0); } if ($("#gnSub.show[data-v=approvals]")) navSub("approvals", v); });
+}
+/* sliding sub-panel (like the "Messages" panel in the reference video) */
+async function navSub(kind, data) {
+  const n = $("#gnav"), s = $("#gnSub"); if (!n || !s) return;
+  n.classList.add("open"); s.classList.add("show"); s.dataset.v = kind;
+  const users = data || (await DB.get("users")) || {};
+  const list = Object.entries(users).filter(([, x]) => x && x.email !== OWNER_EMAIL).sort((a, b) => ({ pending: 0, approved: 1, rejected: 2 }[a[1].status] ?? 3) - ({ pending: 0, approved: 1, rejected: 2 }[b[1].status] ?? 3) || (b[1].t || 0) - (a[1].t || 0));
+  const pend = list.filter(([, x]) => x.status === "pending").length;
+  s.innerHTML = `<div class="gn-sh"><button class="gn-back" id="gnBack">‹</button><div><b>Approvals</b><small>${pend} waiting</small></div></div>
+    <div class="gn-ul">${list.length ? list.map(([uid, x]) => `<div class="gn-u ${x.status}"><div class="gn-av">${x.photo ? `<img src="${esc(x.photo)}" referrerpolicy="no-referrer" alt="">` : esc((x.name || x.email || "?")[0].toUpperCase())}</div>
+      <div class="gn-ut"><b>${esc(x.name || x.email)}</b><small>${esc(x.email)}</small><span class="gn-st">${x.status}</span></div>
+      <div class="gn-ua">${x.status !== "approved" ? `<button data-ap="${uid}" title="Approve">✓</button>` : ""}${x.status !== "rejected" ? `<button data-rj="${uid}" title="${x.status === "approved" ? "Remove access" : "Reject"}">✕</button>` : `<button data-del="${uid}" title="Delete request">🗑</button>`}</div></div>`).join("")
+    : `<p class="note" style="text-align:center;padding:20px">No requests yet. Teachers appear here after they sign in with their DepEd account.</p>`}</div>
+    <p class="note" style="text-align:center;font-size:12px">Only you (${OWNER_EMAIL}) can see this.</p>`;
+  $("#gnBack").onclick = () => { s.classList.remove("show"); };
+  s.querySelectorAll("[data-ap]").forEach(b => b.onclick = async () => { await DB.update(`users/${b.dataset.ap}`, { status: "approved", by: OWNER_EMAIL, at: DB.now() }); toast("Approved ✓"); navSub("approvals"); });
+  s.querySelectorAll("[data-rj]").forEach(b => b.onclick = async () => { const x = users[b.dataset.rj]; if (!confirm(`${x.status === "approved" ? "Remove access for" : "Reject"} ${x.email}?`)) return; await DB.update(`users/${b.dataset.rj}`, { status: "rejected", by: OWNER_EMAIL, at: DB.now() }); navSub("approvals"); });
+  s.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { await DB.remove(`users/${b.dataset.del}`); navSub("approvals"); });
+}
+
 /* ===================== CAMERA MOTION ENGINE (shared by the arcade games) =====================
    - processes only new camera frames (no wasted work, lower delay)
    - removes noise (a cell must have moving neighbours)
@@ -4331,7 +4665,9 @@ async function startDuelFowl(opt) {
   startXmas();
   try { await initDB(); } catch (e) { app.innerHTML = `<div class="panel status"><h2>Could not connect to the database</h2><p class="note">${esc(e.message)}</p></div>`; return; }
   const pin = new URLSearchParams(location.search).get("join");
-  if (pin && /^\d{6}$/.test(pin)) playerJoin(pin); else go("home");
+  if (pin && /^\d{6}$/.test(pin)) return playerJoin(pin);
+  try { await initAuth(); } catch (e) { console.error(e); }
+  if (AUTH.status === "approved") enterApp(); else viewGate();
 })();
 </script>
 </body>
