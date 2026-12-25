@@ -896,7 +896,7 @@ body.has-nav.nav-open #app{padding-left:280px}
 .gn-burger{display:none}
 body.night .bg{filter:brightness(.45) saturate(.8)}body.night .card,body.night .panel{filter:brightness(.88)}
 @media(max-width:760px){
- body.has-nav #app,body.has-nav.nav-open #app{padding-left:0}
+ body.has-nav #app,body.has-nav.nav-open #app{padding-left:18px}
  .gnav{left:-300px;width:256px!important;transition:left .35s}
  .gnav.mob{left:10px}.gnav.mob .gn-tog{display:none}
  .gnav .gn-ttl,.gnav .gn-tx,.gnav .gn-badge,.gnav .gn-car,.gnav .gn-search input,.gnav .gn-search kbd,.gnav .gn-sw{display:revert}
@@ -1423,6 +1423,7 @@ function go(where) {
   if (where === "meter") return viewMeterHome();
   if (where === "frizie") return viewFrizieHome();
   if (where === "laro") return viewLaroHome();
+  if (where === "qrt") return viewQrtHome();
   if (where === "spell") return viewSpellSetup();
   if (where === "wordle") return viewWordleSetup();
   if (where === "track") return viewClusters();
@@ -1468,6 +1469,7 @@ function viewHome() {
     <div class="card" data-tool="frizie"><span class="tag">NEW • ZOOM</span>${cubby("unicorn", 64, "cardmascot")}<b>Frizie</b><small>Zoom-in storytelling on one big canvas. Upload a PowerPoint or PDF and turn it into a moving visual journey.</small></div>
     <div class="card" data-tool="board"><span class="tag">QR • LIVE</span>${cubby("owl", 64, "cardmascot")}<b>PadBoard</b><small>A live class board. Learners post text, photos and drawings, alone or by team.</small></div>
     <div class="card" data-tool="laro"><span class="tag">NEW • 34 GAMES</span>${cubby("monkey", 64, "cardmascot")}<b>LaroLab</b><small>Make quizzes, match-ups, crosswords and more. Play on the TV or assign with a QR, then see the results.</small></div>
+    <div class="card" data-tool="qrt"><span class="tag">NEW • CAMERA</span>${cubby("tarsier", 64, "cardmascot")}<b>QRTestNGrade</b><small>Print answer sheets, check them with your camera, see the item analysis, and scan school IDs for attendance. Connected to DJC One Click.</small></div>
     <div class="card soon" data-tool="kit"><span class="tag">AVAILABLE SOON</span>${cubby("robot", 64, "cardmascot")}<b>DJCKit</b><small>Class spaces with their own QR codes, plus ClassPoints for learners who raise their hands.</small></div>
   </div>
   <div class="sec-title">🔤 Word Games</div>
@@ -1487,7 +1489,7 @@ function viewHome() {
   bindGo();
   app.querySelectorAll("[data-track]").forEach(el => el.onclick = () => { nav.track = el.dataset.track; go("track"); });
   app.querySelectorAll("[data-arcade]").forEach(el => el.onclick = () => viewArcadeSetup(el.dataset.arcade));
-  app.querySelectorAll("[data-tool]").forEach(el => el.onclick = () => { const t = el.dataset.tool; if (t === "board") viewBoardSetup(); else if (t === "meter") viewMeterHome(); else if (t === "frizie") viewFrizieHome(); else if (t === "laro") viewLaroHome(); else kitSoon(); });
+  app.querySelectorAll("[data-tool]").forEach(el => el.onclick = () => { const t = el.dataset.tool; if (t === "board") viewBoardSetup(); else if (t === "meter") viewMeterHome(); else if (t === "frizie") viewFrizieHome(); else if (t === "laro") viewLaroHome(); else if (t === "qrt") viewQrtHome(); else kitSoon(); });
   $("#dfCard").onclick = viewDuelFowlSetup;
   $("#joinBtn").onclick = () => { const p = $("#pinIn").value.trim(); if (/^\d{6}$/.test(p)) playerJoin(p); else toast("The Game PIN has 6 digits"); };
   $("#pinIn").onkeydown = e => { if (e.key === "Enter") $("#joinBtn").click(); };
@@ -3443,6 +3445,548 @@ function laroPlayAssigned(pin, me, meta) {
   $("#go").onclick = start;
 }
 
+/* Small QR code maker and reader (size 21x21, level M, letters A-Z and digits, up to 20 characters). Written for DJC. */
+const DJCQR=(()=>{
+ const AL='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:',N=21,E=new Uint8Array(512),G=new Uint8Array(256);
+ for(let i=0,x=1;i<255;i++){E[i]=E[i+255]=x;G[x]=i;x<<=1;if(x&256)x^=0x11d}
+ const mul=(a,b)=>a&&b?E[G[a]+G[b]]:0;
+ let gen=[1];for(let i=0;i<10;i++){const n=new Array(gen.length+1).fill(0);gen.forEach((c,j)=>{n[j]^=c;n[j+1]^=mul(c,E[i])});gen=n}
+ const isF=(x,y)=>(x<9&&y<9)||(x>12&&y<9)||(x<9&&y>12)||x===6||y===6;
+ const path=[];for(let c=20,up=true;c>0;c-=2){if(c===6)c=5;for(let k=0;k<21;k++){const y=up?20-k:k;for(const x of [c,c-1])if(!isF(x,y))path.push([x,y])}up=!up}
+ const MF=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+ const fmt=m=>{let r=m;for(let i=0;i<10;i++)r=(r<<1)^((r>>9)*0x537);return ((m<<10)|r)^0x5412};
+ const fpos=[];for(let i=0;i<15;i++){const a=i<6?[8,i]:i===6?[8,7]:i===7?[8,8]:i===8?[7,8]:[14-i,8],b=i<8?[20-i,8]:[8,6+i];fpos.push([a,b])}
+ function enc(t){t=String(t).toUpperCase();if(!t||t.length>20||[...t].some(c=>AL.indexOf(c)<0))throw new Error('QR text');
+  let b='0010'+t.length.toString(2).padStart(9,'0');for(let i=0;i<t.length;i+=2)b+=i+1<t.length?(AL.indexOf(t[i])*45+AL.indexOf(t[i+1])).toString(2).padStart(11,'0'):AL.indexOf(t[i]).toString(2).padStart(6,'0');
+  b+='0000'.slice(0,Math.max(0,128-b.length));while(b.length%8)b+='0';const d=[];for(let i=0;i<b.length;i+=8)d.push(parseInt(b.slice(i,i+8),2));for(let p=0;d.length<16;p++)d.push(p%2?17:236);
+  const r=d.concat(new Array(10).fill(0));for(let i=0;i<16;i++){const f=r[i];if(f)gen.forEach((g,j)=>{r[i+j]^=mul(g,f)})}const cw=d.concat(r.slice(16));
+  let best=null,bs=1e9;for(let m=0;m<8;m++){const M=[...Array(N)].map(()=>new Uint8Array(N));
+   const fin=(ox,oy)=>{for(let y=0;y<7;y++)for(let x=0;x<7;x++)M[oy+y][ox+x]=(x===0||x===6||y===0||y===6||(x>1&&x<5&&y>1&&y<5))?1:0};fin(0,0);fin(14,0);fin(0,14);
+   for(let i=8;i<13;i++)M[6][i]=M[i][6]=i%2?0:1;const f=fmt(m);fpos.forEach((p,i)=>p.forEach(([x,y])=>{M[y][x]=f>>i&1}));M[13][8]=1;
+   path.forEach(([x,y],i)=>{let v=cw[i>>3]>>(7-i%8)&1;if(MF[m](x,y))v^=1;M[y][x]=v});
+   let s=0,dk=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=M[y][x];dk+=v;if(x>3&&[1,2,3,4].every(k=>M[y][x-k]===v))s+=2;if(y>3&&[1,2,3,4].every(k=>M[y-k][x]===v))s+=2;if(x&&y&&v===M[y-1][x]&&v===M[y][x-1]&&v===M[y-1][x-1])s+=3}s+=Math.floor(Math.abs(dk*20-4410)/441)*10;if(s<bs){bs=s;best=M}}
+  return best}
+ function fix(r){const syn=o=>{const S=[];for(let i=0;i<10;i++){let s=0;for(const c of o)s=mul(s,E[i])^c;S.push(s)}return S},S=syn(r);if(!S.some(Boolean))return r;
+  let C=[1],B=[1],L=0,m=1,b=1;for(let n=0;n<10;n++){let d=S[n];for(let i=1;i<=L;i++)d^=mul(C[i]||0,S[n-i]);if(!d){m++;continue}const T=C.slice(),q=E[(G[d]-G[b]+255)%255];while(C.length<B.length+m)C.push(0);B.forEach((v,i)=>{C[i+m]^=mul(q,v)});if(2*L<=n){L=n+1-L;B=T;b=d;m=1}else m++}
+  if(L>5)return null;const W=[];for(let i=0;i<10;i++){let v=0;for(let j=0;j<=i;j++)v^=mul(C[j]||0,S[i-j]);W.push(v)}
+  let k=0;const o=r.slice();for(let p=0;p<26;p++){const inv=(255-p)%255;let v=0;C.forEach((c,i)=>{v^=mul(c,E[inv*i%255])});if(v)continue;let nu=0,de=0;W.forEach((c,i)=>{nu^=mul(c,E[inv*i%255])});C.forEach((c,i)=>{if(i%2)de^=mul(c,E[inv*(i-1)%255])});if(!de)return null;o[25-p]^=mul(E[p],mul(nu,E[(255-G[de])%255]));k++}
+  return k===L&&!syn(o).some(Boolean)?o:null}
+ // get(x,y) is true for a dark module
+ function dec(get){let bm=-1,bd=99;const F=[0,1].map(k=>fpos.reduce((a,p,i)=>a|(get(p[k][0],p[k][1])?1<<i:0),0));for(let m=0;m<8;m++)for(const f of F){let x=f^fmt(m),c=0;while(x){c+=x&1;x>>=1}if(c<bd){bd=c;bm=m}}if(bd>3)return null;
+  const cw=new Array(26).fill(0);path.forEach(([x,y],i)=>{let v=get(x,y)?1:0;if(MF[bm](x,y))v^=1;cw[i>>3]|=v<<(7-i%8)});const r=fix(cw);if(!r)return null;
+  const b=r.slice(0,16).map(v=>v.toString(2).padStart(8,'0')).join('');if(b.slice(0,4)!=='0010')return null;const n=parseInt(b.slice(4,13),2);if(n<1||n>20)return null;let t='',p=13;for(let i=0;i<n;i+=2){if(i+1<n){const v=parseInt(b.slice(p,p+11),2);p+=11;if(v>=2025)return null;t+=AL[Math.floor(v/45)]+AL[v%45]}else{const v=parseInt(b.slice(p,p+6),2);p+=6;if(v>=45)return null;t+=AL[v]}}return t}
+ const pathD=(t,q)=>{const M=enc(t);let d='';M.forEach((r,y)=>{for(let x=0;x<N;x++)if(r[x]){let w=1;while(x+w<N&&r[x+w])w++;d+=`M${x+q} ${y+q}h${w}v1h-${w}z`;x+=w-1}});return d};
+ const svg=(t,q=2,at='')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N+2*q} ${N+2*q}" shape-rendering="crispEdges" ${at}><path fill="#fff" d="M0 0h${N+2*q}v${N+2*q}H0z"/><path fill="#000" d="${pathD(t,q)}"/></svg>`;
+ return {enc,dec,svg,pathD,N}})();
+/* ===================== QRTestNGrade core: sheet layout, scanner, scoring, item analysis, Excel ===================== */
+const QC = (() => {
+  const L = "ABCDEFGHIJ";
+  const PT = { mc: { name: "Multiple Choice", ch: [3, 4, 5], def: 4 }, tf: { name: "True or False", ch: [2], def: 2 }, mt: { name: "Matching Type", ch: [5, 6, 7, 8, 9, 10], def: 5 } };
+  /* ---- sheet layout, in millimetres ---- */
+  const FM = {
+    q: { W: 105, H: 148.5, r: 2.1, p: 5.6, rp: 5.7, nw: 6.2, per: 4, qs: 17 },
+    h: { W: 210, H: 148.5, r: 2.1, p: 5.6, rp: 5.7, nw: 6.2, per: 2, qs: 21 },
+    f: { W: 210, H: 297, r: 2.5, p: 6.6, rp: 7, nw: 7.4, per: 1, qs: 28 },
+  };
+  const MR = 3.2, MC = 10;
+  const marks = F => [[MC, MC], [F.W - MC, MC], [F.W - MC, F.H - MC], [MC, F.H - MC]];
+  const qrBox = F => ({ x: F.W - 8 - F.qs, y: 16, s: F.qs });
+  function items(parts) { // flat list: headings and numbered items
+    const out = []; let n = 0;
+    parts.forEach((p, k) => { if (parts.length > 1) out.push({ h: `${"I,II,III,IV,V,VI,VII,VIII".split(",")[k]}. ${PT[p.t].name}` }); for (let i = 0; i < p.n; i++) out.push({ i: n++, t: p.t, ch: p.ch }); });
+    return out;
+  }
+  const total = parts => parts.reduce((s, p) => s + p.n, 0);
+  const letter = (t, k) => t === "tf" ? "TF"[k] : L[k];
+  function layout(parts, sets) {
+    const list = items(parts); if (!total(parts) || total(parts) > 100) return null;
+    for (const f of ["q", "h", "f"]) {
+      const F = FM[f], y0 = 39 + (sets > 1 ? 3 : 2) * F.rp + 4, y1 = F.H - 15, maxR = Math.floor((y1 - y0) / F.rp), bw = F.W - 16;
+      for (let R = Math.max(5, Math.ceil(list.length / 6)); R <= maxR; R++) {
+        const cols = [[]];
+        list.forEach(x => { let c = cols.at(-1); if (c.length >= R || (x.h && c.length >= R - 1)) cols.push(c = []); c.push(x); });
+        const cw = cols.map(c => Math.max(...c.map(x => x.h ? x.h.length * 1.45 + 2 : F.nw + x.ch * F.p)) + 2.4), sum = cw.reduce((a, b) => a + b, 0);
+        if (sum > bw) continue;
+        const gap = Math.min(7, (bw - sum) / cols.length), out = { f, ...F, R, y0, cols: [], items: [], heads: [], num: [], set: [], marks: marks(F), qr: qrBox(F) };
+        let x = (F.W - sum - gap * (cols.length - 1)) / 2;
+        cols.forEach((c, k) => {
+          out.cols.push({ x, w: cw[k], n: c.length });
+          c.forEach((it, r) => { const y = y0 + (r + .5) * F.rp; if (it.h) out.heads.push({ x: x + 1.6, y, s: it.h }); else out.items[it.i] = { x, y, t: it.t, b: Array.from({ length: it.ch }, (_, j) => [x + F.nw + 1.2 + (j + .5) * F.p, y]) }; });
+          x += cw[k] + gap;
+        });
+        for (let r = 0; r < 2; r++) out.num.push(Array.from({ length: 10 }, (_, d) => [27 + d * F.p, 39 + (r + .5) * F.rp]));
+        if (sets > 1) out.set = Array.from({ length: sets }, (_, d) => [27 + d * F.p, 39 + 2.5 * F.rp]);
+        return out;
+      }
+    }
+    return null;
+  }
+  const pad = (n, k) => String(n).padStart(k, "0");
+  /* QR on the sheet: Q + exam code (5) + class (1) + learner number (3, 000 = shaded by the learner) + set (0 = shaded) */
+  const pay = (code, ci, no, set) => "Q" + code + ci.toString(36).toUpperCase() + pad(no, 3) + (set || "0");
+  const unpay = s => { const m = /^Q([0-9A-Z]{5})([0-9A-Z])(\d{3})([0A-D])$/.exec(s || ""); return m ? { code: m[1], ci: parseInt(m[2], 36), no: +m[3], set: m[4] === "0" ? "" : m[4] } : null; };
+
+  function sheetSvg(ex, o) { // o: {ci, cls, section, no, name, set, school}
+    const Y = layout(ex.parts, ex.sets), e = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), f1 = v => +v.toFixed(2);
+    if (!Y) return "";
+    const fit = (s, w, size) => { const need = String(s).length * size * .56; return f1(need > w ? size * w / need : size); };
+    const T = (x, y, s, size, a = "") => `<text x="${f1(x)}" y="${f1(y)}" font-size="${size}" ${a}>${e(s)}</text>`;
+    const B = (x, y, c, on) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${Y.r}" fill="${on ? "#111" : "#fff"}" stroke="#6b6b6b" stroke-width=".26"/>${on ? "" : T(x, y + Y.r * .36, c, f1(Y.r * 1.05), 'text-anchor="middle" fill="#8f8f8f"')}`;
+    const pre = !!o.no, tx = 16, tw = Y.W - 32, nameW = Y.qr.x - 4 - 8;
+    let s = Y.marks.map(m => `<circle cx="${m[0]}" cy="${m[1]}" r="${MR}" fill="#000"/>`).join("");
+    s += T(Y.W / 2, 10.6, ex.title || "Exam", fit(ex.title || "Exam", tw, Y.f === "q" ? 3.9 : 4.6), 'text-anchor="middle" font-weight="800" fill="#1c1440"');
+    s += T(Y.W / 2, 14.2, [o.school, ex.date].filter(Boolean).join("  •  "), fit([o.school, ex.date].filter(Boolean).join("  •  "), tw, 2.4), 'text-anchor="middle" fill="#444"');
+    s += `<svg x="${Y.qr.x}" y="${Y.qr.y}" width="${Y.qr.s}" height="${Y.qr.s}" viewBox="0 0 21 21" shape-rendering="crispEdges"><path d="${DJCQR.pathD(pay(ex.code, o.ci, o.no || 0, o.set), 0)}" fill="#000"/></svg>`;
+    const line = (y, lab, v, w = nameW) => T(8, y, lab, 2.3, 'fill="#5b45c9" font-weight="700"') + `<path d="M20 ${y + .9}H${f1(8 + w)}" stroke="#777" stroke-width=".2"/>` + (v ? T(21, y, v, fit(v, w - 14, 3.4), 'font-weight="700" fill="#111"') : "");
+    s += line(21, "NAME", o.name) + line(27.4, "SECTION", o.section);
+    const half = nameW * .5; s += line(33.8, "DATE", ex.date, half) + T(8 + half + 3, 33.8, "SCORE", 2.3, 'fill="#5b45c9" font-weight="700"') + `<path d="M${f1(8 + half + 13)} 34.7H${f1(8 + nameW)}" stroke="#777" stroke-width=".2"/>`;
+    if (pre) {
+      const rw = Y.qr.y + Y.qr.s > 39 ? Y.qr.x - 13 : Y.W - 16; s += `<rect x="8" y="40" width="${f1(rw)}" height="${f1(Y.y0 - 46)}" rx="2.4" fill="none" stroke="#b9aef0" stroke-width=".3"/>` + T(12, 40 + (Y.y0 - 46) / 2 + 1.5, `Class No. ${o.no}${o.set ? "   •   SET " + o.set : ""}`, 4.2, 'font-weight="800" fill="#1c1440"') + T(5 + rw, 40 + (Y.y0 - 46) / 2 + 1, "This sheet is only for the learner named above.", fit("This sheet is only for the learner named above.", Y.W * .42, 2.3), 'text-anchor="end" fill="#555"');
+    } else {
+      s += T(8, 39 + Y.rp * .5 + .8, "CLASS NO.", 2.3, 'fill="#5b45c9" font-weight="700"') + T(8, 39 + Y.rp * 1.5 + .8, "(tens, ones)", 1.9, 'fill="#666"') + Y.num.map(r => r.map((p, d) => B(p[0], p[1], d)).join("")).join("");
+      if (ex.sets > 1) s += T(8, 39 + Y.rp * 2.5 + .8, "SET", 2.3, 'fill="#5b45c9" font-weight="700"') + Y.set.map((p, d) => B(p[0], p[1], L[d])).join("");
+    }
+    s += Y.cols.map(c => `<rect x="${f1(c.x - .6)}" y="${f1(Y.y0 - .9)}" width="${f1(c.w + .2)}" height="${f1(c.n * Y.rp + 1.8)}" rx="2" fill="none" stroke="#b9aef0" stroke-width=".3"/>`).join("");
+    s += Y.heads.map(h => T(h.x, h.y + .9, h.s, Y.f === "f" ? 2.8 : 2.4, 'font-weight="800" fill="#5b45c9"')).join("");
+    s += Y.items.map((it, i) => T(it.x + Y.nw - .6, it.y + 1, i + 1, Y.f === "f" ? 3.1 : 2.7, 'text-anchor="end" font-weight="700" fill="#222"') + it.b.map((p, k) => B(p[0], p[1], letter(it.t, k), o.fill && o.fill[i] && o.fill[i].includes(letter(it.t, k)))).join("")).join("");
+    s += T(Y.W / 2, Y.H - 9.6, "Shade one circle fully per item. Keep the 4 black dots clean.", 2.1, 'text-anchor="middle" fill="#444"') + T(Y.W / 2, Y.H - 6.6, "QRTestNGrade • DJC GAMEHub", 1.8, 'text-anchor="middle" fill="#8b7fd0"');
+    return `<svg class="qsheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Y.W} ${Y.H}" width="${Y.W}mm" height="${Y.H}mm" font-family="Arial,Helvetica,sans-serif">${s}</svg>`;
+  }
+
+  /* ---- scanner ---- */
+  function gray(im) { const n = im.width * im.height, g = new Uint8Array(n), d = im.data; for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8; return g; }
+  function discs(g, w, h) {
+    const I = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += g[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
+    const k = Math.round(Math.max(w, h) / 14), b = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) { const a = Math.max(0, y - k), c = Math.min(h, y + k + 1); for (let x = 0; x < w; x++) { const l = Math.max(0, x - k), r = Math.min(w, x + k + 1), m = (I[c * (w + 1) + r] - I[a * (w + 1) + r] - I[c * (w + 1) + l] + I[a * (w + 1) + l]) / ((c - a) * (r - l)); if (g[y * w + x] < m * .62) b[y * w + x] = 1; } }
+    const out = [], st = new Int32Array(w * h), M = Math.max(w, h), lo = Math.max(6, M * .005), hi = M * .11;
+    for (let i = 0; i < b.length; i++) {
+      if (b[i] !== 1) continue;
+      let n = 0, sx = 0, sy = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, top = 0; st[top++] = i; b[i] = 2;
+      while (top) { const p = st[--top], x = p % w, y = (p - x) / w; n++; sx += x; sy += y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && b[p - 1] === 1) { b[p - 1] = 2; st[top++] = p - 1; } if (x < w - 1 && b[p + 1] === 1) { b[p + 1] = 2; st[top++] = p + 1; } if (y > 0 && b[p - w] === 1) { b[p - w] = 2; st[top++] = p - w; } if (y < h - 1 && b[p + w] === 1) { b[p + w] = 2; st[top++] = p + w; } }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, fr = n / (bw * bh);
+      if (bw < lo || bh < lo || bw > hi || bh > hi || fr < .62 || fr > .9 || bw / bh > 2 || bh / bw > 2) continue;
+      out.push({ x: sx / n, y: sy / n, n });
+    }
+    return out.sort((a, b) => b.n - a.n).slice(0, 22);
+  }
+  function homo(s, d) { // 4 points -> 4 points
+    const A = [], B = []; for (let i = 0; i < 4; i++) { const [x, y] = s[i], [u, v] = d[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(u, v); }
+    for (let i = 0; i < 8; i++) { let p = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r; if (Math.abs(A[p][i]) < 1e-9) return null; [A[i], A[p]] = [A[p], A[i]]; [B[i], B[p]] = [B[p], B[i]];
+      for (let r = 0; r < 8; r++) if (r !== i) { const f = A[r][i] / A[i][i]; if (f) { for (let c = i; c < 8; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; } } }
+    const h = B.map((b, i) => b / A[i][i]); return (x, y) => { const z = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / z, (h[3] * x + h[4] * y + h[5]) / z]; };
+  }
+  function quads(D) { // convex quads of similar dots, biggest first, clockwise order
+    const out = [], n = D.length;
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) for (let d = c + 1; d < n; d++) {
+      const q = [D[a], D[b], D[c], D[d]]; if (q[0].n > q[3].n * 3.2) continue;
+      const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4; q.sort((p, r) => Math.atan2(p.y - cy, p.x - cx) - Math.atan2(r.y - cy, r.x - cx));
+      let ok = true, area = 0; const S = [];
+      for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], t = q[(i + 2) % 4]; if ((r.x - p.x) * (t.y - r.y) - (r.y - p.y) * (t.x - r.x) <= 0) ok = false; area += p.x * r.y - r.x * p.y; S.push(Math.hypot(r.x - p.x, r.y - p.y)); }
+      if (!ok) continue; const r1 = S[0] / S[2], r2 = S[1] / S[3]; if (r1 < .55 || r1 > 1.8 || r2 < .55 || r2 > 1.8) continue;
+      const m1 = S[0] + S[2], m2 = S[1] + S[3], as = Math.max(m1, m2) / Math.min(m1, m2); if (as > 2.1) continue;
+      const dot = Math.sqrt(q.reduce((s, p) => s + p.n, 0) / 4 / Math.PI), side = Math.sqrt(area / 2) / dot; if (side < 18 || side > 100) continue; // size of the dots against the sheet
+      out.push({ p: q.map(p => [p.x, p.y]), area });
+    }
+    return out.sort((a, b) => b.area - a.area).slice(0, 60);
+  }
+  function scan(im, find) { // find(code) -> exam; returns null or {pay, ex, no, set, ans, flags, quad, ...}
+    const w = im.width, h = im.height, g = gray(im), D = discs(g, w, h); if (D.length < 4) return null;
+    const px = (x, y) => { if (x < 0 || y < 0 || x >= w - 1 || y >= h - 1) return 255; const a = x | 0, b = y | 0, u = x - a, v = y - b, i = b * w + a; return (g[i] * (1 - u) + g[i + 1] * u) * (1 - v) + (g[i + w] * (1 - u) + g[i + w + 1] * u) * v; };
+    let seen = false;
+    for (const q of quads(D)) for (const f of ["q", "h", "f"]) for (let r = 0; r < 4; r++) {
+      const F = FM[f], H = homo(marks(F), q.p.map((_, i) => q.p[(i + r) % 4])); if (!H) continue; const Q = qrBox(F), m = Q.s / 21;
+      const at = (c, y) => H(Q.x + (c + .5) * m, Q.y + (y + .5) * m), V = (c, y) => { const p = at(c, y); return px(p[0], p[1]); };
+      // quick look at the finder patterns before the full read
+      const dk = (V(3, 3) + V(17, 3) + V(3, 17)) / 3, lt = (V(1, 3) + V(3, 1) + V(15, 3) + V(3, 15) + V(17, 1) + V(1, 17)) / 6; if (lt - dk < 25) continue;
+      const th = []; for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) th.push(V(x, y)); const mid = ([...th].sort((a, b) => a - b)[30] + [...th].sort((a, b) => a - b)[410]) / 2;
+      let t = null; try { t = DJCQR.dec((x, y) => th[y * 21 + x] < mid); } catch { }
+      const P = unpay(t); if (!P) continue; seen = true;
+      const ex = find(P.code); if (!ex) return { pay: P, unknown: true, quad: q.p };
+      const Y = layout(ex.parts, ex.sets); if (!Y || Y.f !== f) continue;
+      return { pay: P, ex, quad: q.p, ...read(Y, H, px, P, ex) };
+    }
+    return seen ? null : null;
+  }
+  function read(Y, H, px, P, ex) {
+    const ring = [], disc = [[0, 0]]; for (let a = 0; a < 12; a++) { const c = Math.cos(a * Math.PI / 6), s = Math.sin(a * Math.PI / 6); ring.push([c * Y.r, s * Y.r]); disc.push([c * Y.r * .6, s * Y.r * .6]); if (a % 2) disc.push([c * Y.r * .32, s * Y.r * .32]); }
+    const at = (x, y) => { const p = H(x, y); return px(p[0], p[1]); };
+    // curled paper: move each group of rows a little until the printed circles match
+    const shift = pts => { let best = -1e9, o = [0, 0]; for (let dy = -1.5; dy <= 1.51; dy += .5) for (let dx = -1.5; dx <= 1.51; dx += .5) { let s = 0, n = 0; for (const [x, y] of pts) for (const [a, b] of ring) { s += 255 - at(x + dx + a, y + dy + b); n++; } s = s / n - (Math.abs(dx) + Math.abs(dy)) * 1.6; if (s > best) { best = s; o = [dx, dy]; } } return o; };
+    const dark = (x, y, o) => { let s = 0; for (const [a, b] of disc) s += at(x + o[0] + a, y + o[1] + b); s /= disc.length; const W = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => at(x + o[0] + a * Y.p / 2, y + o[1] + b * Y.rp / 2)).sort((a, b) => b - a); return Math.max(0, 1 - s / Math.max(40, (W[0] + W[1]) / 2)); };
+    const rows = [], key = {};
+    Y.items.forEach((it, i) => { const c = Y.cols.findIndex(k => Math.abs(k.x - it.x) < .01), g = c + "_" + Math.floor((it.y - Y.y0) / Y.rp / 5); (key[g] = key[g] || []).push(i); });
+    Object.values(key).forEach(g => { const o = shift(g.flatMap(i => Y.items[i].b)); g.forEach(i => rows[i] = Y.items[i].b.map(p => dark(p[0], p[1], o))); });
+    let nums = [], sets = [];
+    if (!P.no) { const o = shift(Y.num.flat()); nums = Y.num.map(r => r.map(p => dark(p[0], p[1], o))); if (!P.set && Y.set.length) sets = Y.set.map(p => dark(p[0], p[1], o)); }
+    const all = [...rows, ...nums, sets].flat().sort((a, b) => a - b), base = all[Math.floor(all.length * .4)] || 0;
+    const pick = v => { const s = v.map((d, k) => [d - base, k]).sort((a, b) => b[0] - a[0]), on = s.filter(x => x[0] >= .2 && x[0] >= s[0][0] * .55).map(x => x[1]).sort((a, b) => a - b); return { on, unsure: s[0][0] >= .1 && s[0][0] < .2 || (on.length === 1 && s[1] && s[1][0] >= .14 && s[1][0] >= s[0][0] * .38) }; };
+    const flags = [], ans = rows.map((v, i) => { const p = pick(v); if (p.unsure) flags.push(i); return p.on.map(k => letter(Y.items[i].t, k)).join(""); });
+    let no = P.no, set = P.set || (ex.sets > 1 ? "" : "A"), bad = "";
+    if (!no) { const d = nums.map(v => pick(v).on); if (d.every(x => x.length === 1)) no = d[0][0] * 10 + d[1][0]; else if (!d[0].length && d[1].length === 1) no = d[1][0]; else bad = "no"; if (!no) bad = "no"; }
+    if (!set) { const s = pick(sets).on; if (s.length === 1) set = L[s[0]]; else bad = bad || "set"; }
+    return { ans, flags, no, set, bad };
+  }
+
+  /* ---- scoring ---- key item: {a:"AC", all:false, p:1, b:false} */
+  const right = (k, a) => k.b ? true : !k.a || !a ? false : k.all ? [...a].sort().join("") === [...k.a].sort().join("") : a.length === 1 && k.a.includes(a);
+  const hps = key => key.reduce((s, k) => s + (+k.p || 0), 0);
+  const score = (key, ans) => Math.round(key.reduce((s, k, i) => s + (right(k, ans[i] || "") ? +k.p || 0 : 0), 0) * 100) / 100;
+  function stats(list, H) { // list of scores
+    const n = list.length; if (!n || !H) return null; const m = list.reduce((a, b) => a + b, 0) / n;
+    return { n, mean: m, mps: m / H * 100, sd: Math.sqrt(list.reduce((a, b) => a + (b - m) ** 2, 0) / n), hi: Math.max(...list), lo: Math.min(...list), mastery: list.filter(s => s / H >= .75).length };
+  }
+  function analysis(parts, key, papers) { // papers: [[answers]]
+    const n = papers.length, S = papers.map(a => ({ a, s: score(key, a) })).sort((x, y) => y.s - x.s), g = Math.max(1, Math.round(n * .27)), up = S.slice(0, g), lw = S.slice(-g), its = items(parts).filter(x => !x.h);
+    return key.map((k, i) => {
+      const ok = l => l.filter(x => right(k, x.a[i] || "")).length, c = ok(S), p = n ? c / n : 0, d = n >= 10 ? (ok(up) - ok(lw)) / g : null, cnt = {}; for (let j = 0; j < its[i].ch; j++) cnt[letter(its[i].t, j)] = 0; let blank = 0, multi = 0;
+      S.forEach(x => { const a = x.a[i] || ""; if (!a) blank++; else if (a.length > 1) multi++; for (const ch of a) if (ch in cnt) cnt[ch]++; });
+      const dec = k.b ? "Bonus" : d == null ? "" : d < .1 ? "Reject" : d >= .2 && p >= .2 && p <= .8 ? "Retain" : "Revise";
+      return { i, c, p, d, dec, cnt, blank, multi, lvl: p >= .75 ? "Mastered" : p >= .5 ? "Nearly mastered" : "Not mastered", dif: p > .8 ? "Very easy" : p > .6 ? "Easy" : p >= .4 ? "Average" : p >= .2 ? "Difficult" : "Very difficult" };
+    });
+  }
+
+  /* ---- Excel (.xlsx) writer: sheets = [{name, cols:[width], rows:[[v | {v, s}]], merge:["A1:D1"], land}]  s: 1 title, 2 head, 3 cell, 4 cell centered, 5 percent, 6 decimal, 7 yellow */
+  const CT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc = b => { let c = ~0; for (const x of b) c = CT[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  function zip(files) {
+    const E = new TextEncoder(), parts = [], dir = []; let off = 0; const le = (...a) => { const o = []; a.forEach(([v, n]) => { for (let i = 0; i < n; i++) o.push(v >>> (8 * i) & 255); }); return Uint8Array.from(o); };
+    for (const [name, txt] of files) { const n = E.encode(name), d = E.encode(txt), c = crc(d), H = [[20, 2], [0x800, 2], [0, 2], [0, 2], [0x5C21, 2], [c, 4], [d.length, 4], [d.length, 4], [n.length, 2], [0, 2]]; const l = le([0x04034b50, 4], ...H); parts.push(l, n, d); dir.push(le([0x02014b50, 4], [20, 2], ...H, [0, 2], [0, 2], [0, 2], [0, 4], [off, 4]), n); off += l.length + n.length + d.length; }
+    const size = dir.reduce((s, x) => s + x.length, 0); return [...parts, ...dir, le([0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [off, 4], [0, 2])];
+  }
+  const colN = n => { let s = ""; for (n++; n; n = (n - 1) / 26 | 0) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+  function xlsx(sheets) {
+    const X = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), hd = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', M = "http://schemas.openxmlformats.org/", R = M + "officeDocument/2006/relationships", S = M + "spreadsheetml/2006/main";
+    const F = [["[Content_Types].xml", `${hd}<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+      ["_rels/.rels", `${hd}<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml", `${hd}<workbook xmlns="${S}" xmlns:r="${R}"><sheets>${sheets.map((s, i) => `<sheet name="${X(s.name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+      ["xl/_rels/workbook.xml.rels", `${hd}<Relationships xmlns="${M}package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+      ["xl/styles.xml", `${hd}<styleSheet xmlns="${S}"><fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF555555"/><name val="Arial"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF5B45C9"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF176"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8"><xf fontId="3" applyFont="1"/><xf fontId="1" applyFont="1"/><xf fontId="2" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf borderId="1" applyBorder="1"/><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="10" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="2" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>`]];
+    sheets.forEach((s, i) => F.push([`xl/worksheets/sheet${i + 1}.xml`, `${hd}<worksheet xmlns="${S}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${s.cols.map((w, k) => `<col min="${k + 1}" max="${k + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${s.rows.map((r, y) => `<row r="${y + 1}">${r.map((c, x) => { const o = c && typeof c === "object" ? c : { v: c, s: 0 }, ref = colN(x) + (y + 1); return o.v == null || o.v === "" ? (o.s ? `<c r="${ref}" s="${o.s}"/>` : "") : typeof o.v === "number" ? `<c r="${ref}" s="${o.s || 0}"><v>${o.v}</v></c>` : `<c r="${ref}" s="${o.s || 0}" t="inlineStr"><is><t xml:space="preserve">${X(o.v)}</t></is></c>`; }).join("")}</row>`).join("")}</sheetData><pageMargins left=".4" right=".4" top=".5" bottom=".5" header=".3" footer=".3"/><pageSetup paperSize="9" orientation="${s.land ? "landscape" : "portrait"}" fitToHeight="0"/></worksheet>`]));
+    return zip(F);
+  }
+  return { L, PT, FM, layout, items, total, letter, pay, unpay, sheetSvg, scan, right, hps, score, stats, analysis, xlsx };
+})();
+/* ===================== QRTestNGrade: printed tests checked with the camera, class attendance with the ID QR =====================
+   Privacy: classes, names, answers and scores stay on this device (localStorage, one box per teacher e-mail).
+   Nothing goes to Firebase. Only "Send to ECR" and "Send to Adviser" send data, straight to DJC One Click with this device's key. */
+const QT = { db: null, tab: "exams", img: {}, busy: false };
+const qKey = () => "djc_qrt_" + ((AUTH.user && AUTH.user.email) || "demo").toLowerCase();
+function qDb() { const k = qKey(); if (!QT.db || QT.k !== k) { QT.k = k; QT.img = {}; let d; try { d = JSON.parse(localStorage.getItem(k) || "null"); } catch { } QT.db = { v: 1, exams: [], classes: [], att: [], link: null, ...(d || {}) }; } return QT.db; }
+function qSave() { try { localStorage.setItem(qKey(), JSON.stringify(qDb())); return true; } catch { toast("Storage is full. Save a backup, then delete old exams."); return false; } }
+const qEx = id => qDb().exams.find(x => x.id === id), qCls = id => qDb().classes.find(c => c.id === id);
+const qLive = c => c.learners.filter(l => !l.x), qCode = (n = 5) => { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; crypto.getRandomValues(new Uint8Array(n)).forEach(x => s += a[x % 32]); return s; };
+const qToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const qHm = () => new Date().toTimeString().slice(0, 5), qDate = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : ""; };
+const qNm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9Ñ, ]/g, "").replace(/\s+/g, " ").trim(), qPct = v => (Math.round(v * 10) / 10) + "%";
+const qSort = l => [...l].sort((a, b) => a.sex === b.sex ? a.name.localeCompare(b.name, "en", { sensitivity: "base" }) : a.sex === "M" ? -1 : 1);
+
+/* ---------- small helpers ---------- */
+function qModal(html, wide) { const m = document.createElement("div"); m.className = "qmod"; m.innerHTML = `<div class="qbox${wide ? " wide" : ""}" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(m); m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); }); return m; }
+function qAsk(title, text, ok, no = "Cancel", danger) { return new Promise(res => { const m = document.createElement("div"); m.className = "qmod"; m.innerHTML = `<div class="qbox" role="alertdialog"><h3>${esc(title)}</h3><p>${esc(text).replace(/\n/g, "<br>")}</p><div class="qrow end"><button class="qb ghost" data-n>${esc(no)}</button><button class="qb ${danger ? "red" : ""}" data-y>${esc(ok)}</button></div></div>`; document.body.appendChild(m); m.querySelector("[data-y]").onclick = () => { m.remove(); res(true); }; m.querySelector("[data-n]").onclick = () => { m.remove(); res(false); }; m.querySelector("[data-y]").focus(); }); }
+function qDownload(parts, name, type) { const u = URL.createObjectURL(new Blob(parts, { type })), a = document.createElement("a"); a.href = u; a.download = name.replace(/[\\/:*?"<>|]+/g, "-"); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+const qXlsx = (sheets, name) => qDownload(QC.xlsx(sheets), name + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+function qPrint(html, land) { $("#qPrint")?.remove(); const d = document.createElement("div"); d.id = "qPrint"; d.className = land ? "land" : ""; d.innerHTML = html; document.body.appendChild(d); document.body.classList.add("q-print"); const done = () => { document.body.classList.remove("q-print"); d.remove(); window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); setTimeout(() => window.print(), 80); }
+const qHead = (title, lines) => `<div class="qp-head"><b>${esc(SCHOOL)}</b><h1>${esc(title)}</h1><p>${lines.filter(Boolean).map(esc).join(" &nbsp;•&nbsp; ")}</p></div>`;
+
+/* ---------- One Click connection ---------- */
+async function qApi(o) {
+  const L = qDb().link; if (!L && o.a !== "pair") throw new Error("Connect DJC One Click first (One Click tab).");
+  let r; try { r = await fetch((L || o).url, { method: "POST", body: JSON.stringify(o.a === "pair" ? { a: "pair", code: o.code, device: o.device } : { ...o, key: L.key }), redirect: "follow", credentials: "omit" }).then(x => x.json()); } catch { throw new Error("Cannot reach DJC One Click. Check the internet connection, then try again."); }
+  if (r && r.ok) return r.r; const e = (r && r.err) || "Something went wrong. Please try again.";
+  if (e === "NOTCONNECTED") { qDb().link = null; qSave(); throw new Error("This device is no longer connected to DJC One Click. Connect it again in the One Click tab."); }
+  if (e === "NOACCESS") throw new Error("Your DJC One Click access is not approved or was removed. Please ask the Owner.");
+  throw new Error(e);
+}
+async function qRun(btn, label, fn) { if (QT.busy) return; QT.busy = true; const t = btn && btn.innerHTML; if (btn) { btn.disabled = true; btn.innerHTML = "⏳ " + label; } try { return await fn(); } catch (e) { qModal(`<h3>Not finished</h3><p>${esc(e.message || e)}</p><div class="qrow end"><button class="qb" data-x>OK</button></div>`); } finally { QT.busy = false; if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = t; } } }
+
+/* ---------- home ---------- */
+function viewQrtHome(tab) {
+  cleanup(); AUDIO.music("home"); document.body.classList.remove("home"); qCss(); if (tab) QT.tab = tab;
+  const T = [["exams", "📝 Exams"], ["classes", "👥 Classes"], ["att", "✅ Attendance"], ["link", "🔗 One Click"]];
+  app.innerHTML = header(["QRTestNGrade"]) + `<div class="tool-hero" style="--tc:#7B61FF">${cubby("tarsier", 96)}<div><h1>QRTestNGrade</h1><p class="sub" style="margin:0">Print answer sheets, check them with the camera, and take class attendance with the school ID.</p></div></div>
+  <div class="qtabs" role="tablist">${T.map(t => `<button role="tab" aria-selected="${QT.tab === t[0]}" class="${QT.tab === t[0] ? "on" : ""}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div><div class="qcard" id="qMain"></div><div class="section-gap"><button class="btn ghost" data-go="home">← Back</button></div>`;
+  bindGo(); app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => viewQrtHome(b.dataset.t));
+  ({ exams: qTabExams, classes: qTabClasses, att: qTabAtt, link: qTabLink })[QT.tab]($("#qMain"));
+}
+function qSub(title, sub, backTo) { // sub page frame
+  cleanup(); document.body.classList.remove("home"); qCss(); app.innerHTML = header(["QRTestNGrade", title]) + `<div class="qcard" id="qMain"><div class="qtop"><button class="qb ghost sm" id="qBack">← Back</button><div><h2>${esc(title)}</h2>${sub ? `<small>${esc(sub)}</small>` : ""}</div></div><div id="qBody"></div></div>`;
+  bindGo(); $("#qBack").onclick = backTo; window.scrollTo(0, 0); return $("#qBody");
+}
+const qEmpty = (ic, t, s) => `<div class="qempty"><span>${ic}</span><b>${t}</b><p>${s}</p></div>`;
+
+/* ---------- exams ---------- */
+const qDone = (ex, cid) => Object.keys((ex.res || {})[cid] || {}).length;
+function qTabExams(el) {
+  const D = qDb();
+  el.innerHTML = `<div class="qtop"><div><h2>My exams</h2><small>Up to 100 items per sheet</small></div><button class="qb" id="qNew">＋ New exam</button></div>` + (D.exams.length ? `<div class="qlist">${D.exams.map(x => { const cl = x.cls.map(qCls).filter(Boolean), n = cl.reduce((s, c) => s + qDone(x, c.id), 0), all = cl.reduce((s, c) => s + qLive(c).length, 0); return `<div class="qitem"><div class="qi-t"><b>${esc(x.title || "Untitled exam")}</b><small>${[qDate(x.date), QC.total(x.parts) + " items", x.sets > 1 ? "Sets A to " + QC.L[x.sets - 1] : "", cl.map(c => c.name).join(", ") || "No class yet"].filter(Boolean).map(esc).join(" · ")}</small><div class="qbar"><i style="width:${all ? Math.min(100, n / all * 100) : 0}%"></i></div><small>${n} of ${all} checked</small></div><div class="qrow"><button class="qb" data-scan="${x.id}">📷 Check</button><button class="qb green" data-res="${x.id}">📊 Results</button><button class="qb ghost" data-sheet="${x.id}">🖨 Sheets</button><button class="qb ghost" data-key="${x.id}">🔑 Key</button><button class="qb ghost" data-more="${x.id}" aria-label="More options">⋯</button></div></div>`; }).join("")}</div>` : qEmpty("📝", "No exams yet", D.classes.length ? "Click “New exam” to make your first one." : "Add a class first in the Classes tab, then make an exam."));
+  $("#qNew").onclick = () => qExamForm(); const on = (k, f) => el.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => f(qEx(b.dataset[k])));
+  on("scan", qScanView); on("res", x => qResults(x)); on("sheet", qSheets); on("key", x => qKeyView(x));
+  on("more", x => { const m = qModal(`<h3>${esc(x.title)}</h3><div class="qcol"><button class="qb ghost" data-a="e">✏️ Edit exam details</button><button class="qb ghost" data-a="d">📄 Make a copy (no scores)</button><button class="qb red" data-a="r">🗑 Delete exam</button><button class="qb ghost" data-x>Close</button></div>`); m.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => { m.remove(); const a = b.dataset.a; if (a === "e") return qExamForm(x); if (a === "d") { D.exams.unshift({ ...JSON.parse(JSON.stringify(x)), id: rid(8), code: qCode(), title: x.title + " (copy)", res: {}, pr: 0 }); qSave(); return viewQrtHome("exams"); } if (await qAsk("Delete this exam?", `“${x.title}” and all its scores on this device will be deleted. This cannot be undone.`, "Delete", "Keep it", true)) { D.exams = D.exams.filter(e => e !== x); qSave(); viewQrtHome("exams"); } }); });
+}
+const qLocked = x => !!(x.pr || Object.values(x.res || {}).some(r => Object.keys(r).length));
+function qBlankKey(parts, old) { const n = QC.total(parts), its = QC.items(parts).filter(i => !i.h); return Array.from({ length: n }, (_, i) => { const o = (old || [])[i] || { a: "", p: 1 }, ok = Array.from({ length: its[i].ch }, (_, k) => QC.letter(its[i].t, k)).join(""); return { ...o, a: [...o.a].filter(c => ok.includes(c)).join("") }; }); }
+function qExamForm(x) {
+  const D = qDb(); if (!D.classes.length) { toast("Add a class first"); return viewQrtHome("classes"); }
+  const isNew = !x, lock = !isNew && qLocked(x), d = isNew ? { title: "", date: qToday(), cls: [D.classes[0].id], sets: 1, parts: [{ t: "mc", n: 20, ch: 4 }] } : JSON.parse(JSON.stringify(x)), el = qSub(isNew ? "New exam" : "Edit exam", "", () => viewQrtHome("exams"));
+  const draw = () => {
+    const Y = QC.layout(d.parts, d.sets), n = QC.total(d.parts);
+    el.innerHTML = `<div class="qform"><label class="w2">Exam title<input id="qT" maxlength="60" value="${esc(d.title)}" placeholder="Example: Quiz 1 – Computer Parts"></label><label>Date<input id="qD" type="date" value="${esc(d.date)}"></label><label>Sets<select id="qS" ${lock ? "disabled" : ""}>${[1, 2, 3, 4].map(k => `<option value="${k}" ${k === d.sets ? "selected" : ""}>${k === 1 ? "1 set" : `${k} sets (A to ${QC.L[k - 1]})`}</option>`).join("")}</select></label></div>
+    <h4>Classes</h4><div class="qchips">${D.classes.map(c => `<label class="qchip"><input type="checkbox" value="${c.id}" ${d.cls.includes(c.id) ? "checked" : ""} ${lock && d.cls.includes(c.id) ? "disabled" : ""}>${esc(c.name)} <small>${qLive(c).length}</small></label>`).join("")}</div>
+    <h4>Test parts</h4>${lock ? '<p class="qwarn">The parts and sets are locked because the sheets were already printed or checked. Use “Make a copy” to change them.</p>' : ""}<div class="qparts">${d.parts.map((p, i) => `<div class="qpart"><b>${"I,II,III,IV,V,VI,VII,VIII".split(",")[i]}</b><select data-p="${i}" data-f="t" aria-label="Type" ${lock ? "disabled" : ""}>${Object.entries(QC.PT).map(([k, v]) => `<option value="${k}" ${k === p.t ? "selected" : ""}>${v.name}</option>`).join("")}</select><label>Items<input type="number" min="1" max="100" data-p="${i}" data-f="n" value="${p.n}" ${lock ? "disabled" : ""}></label><label>Choices<select data-p="${i}" data-f="ch" ${lock || p.t === "tf" ? "disabled" : ""}>${QC.PT[p.t].ch.map(c => `<option value="${c}" ${c === p.ch ? "selected" : ""}>${p.t === "tf" ? "T, F" : "A to " + QC.L[c - 1]}</option>`).join("")}</select></label>${d.parts.length > 1 && !lock ? `<button class="qb ghost sm" data-del="${i}" aria-label="Remove part">✕</button>` : ""}</div>`).join("")}</div>
+    ${d.parts.length < 8 && !lock ? '<button class="qb ghost sm" id="qAddP">＋ Add part</button>' : ""}
+    <p class="qnote ${Y ? "" : "bad"}" id="qInfo">${Y ? `${n} items · ${{ 4: "4 answer sheets fit on one A4 page", 2: "2 answer sheets fit on one A4 page", 1: "1 answer sheet per A4 page" }[Y.per]}` : n > 100 ? "One sheet can hold up to 100 items. Please lower the number of items." : "These parts do not fit on one sheet. Lower the number of items or choices."}</p>
+    <div class="qrow end"><button class="qb" id="qOk" ${Y ? "" : "disabled"}>${isNew ? "Next: answer key →" : "Save"}</button></div>`;
+    const keep = () => { d.title = $("#qT").value; d.date = $("#qD").value; };
+    $("#qT").oninput = $("#qD").oninput = keep; $("#qS").onchange = e => { d.sets = +e.target.value; draw(); };
+    el.querySelectorAll(".qchip input").forEach(c => c.onchange = () => { d.cls = c.checked ? [...d.cls, c.value] : d.cls.filter(i => i !== c.value); });
+    el.querySelectorAll("[data-p]").forEach(s => s.onchange = () => { const p = d.parts[+s.dataset.p], f = s.dataset.f; p[f] = f === "t" ? s.value : Math.max(1, Math.min(100, Math.round(+s.value) || 1)); if (f === "t") p.ch = QC.PT[p.t].def; draw(); });
+    el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { d.parts.splice(+b.dataset.del, 1); draw(); }); if ($("#qAddP")) $("#qAddP").onclick = () => { d.parts.push({ t: "tf", n: 5, ch: 2 }); draw(); };
+    $("#qOk").onclick = () => {
+      d.title = $("#qT").value.trim(); if (!d.title) { toast("Type the exam title"); return $("#qT").focus(); } if (!d.cls.length) return toast("Choose at least one class");
+      if (d.cls.length > 30) return toast("Up to 30 classes per exam");
+      const keys = {}; for (let k = 0; k < d.sets; k++) keys[QC.L[k]] = qBlankKey(d.parts, (d.keys || {})[QC.L[k]]); d.keys = keys;
+      let ex = x; if (isNew) { ex = { id: rid(8), code: qCode(), res: {}, pr: 0, ...d }; D.exams.unshift(ex); } else { d.cls = [...x.cls, ...d.cls.filter(c => !x.cls.includes(c))].map(c => d.cls.includes(c) ? c : lock ? null : c).filter(c => lock || d.cls.includes(c)); Object.assign(x, { title: d.title, date: d.date, cls: d.cls, sets: d.sets, parts: d.parts, keys: d.keys }); }
+      qSave(); isNew ? qKeyView(ex) : viewQrtHome("exams");
+    };
+  }; draw();
+}
+function qKeyView(x, set = "A") {
+  const el = qSub("Answer key", x.title, () => { qSave(); viewQrtHome("exams"); }), its = QC.items(x.parts);
+  const draw = () => {
+    const K = x.keys[set], miss = K.filter(k => !k.a && !k.b).length;
+    el.innerHTML = `${x.sets > 1 ? `<div class="qseg">${Object.keys(x.keys).map(s => `<button class="${s === set ? "on" : ""}" data-s="${s}">Set ${s}</button>`).join("")}</div>` : ""}
+    <p class="qnote">Tap the correct letter. If you tap two or more letters, any one of them is accepted. ★ = bonus, everyone who took the exam gets the points.</p>
+    <div class="qrow"><button class="qb ghost sm" id="qPaste">⌨ Type or paste the key</button><span class="qpill ${miss ? "warn" : "ok"}" id="qMiss">${miss ? miss + " item(s) without an answer" : "Key complete"}</span><span class="qpill">Highest possible score: <b id="qH">${QC.hps(K)}</b></span></div>
+    <div class="qkeys">${its.map(it => it.h ? `<div class="qk-h">${esc(it.h)}</div>` : `<div class="qk" data-i="${it.i}"><b>${it.i + 1}</b><span>${Array.from({ length: it.ch }, (_, k) => { const c = QC.letter(it.t, k); return `<button data-c="${c}" class="${K[it.i].a.includes(c) ? "on" : ""}" aria-pressed="${K[it.i].a.includes(c)}">${c}</button>`; }).join("")}</span><button class="qk-b ${K[it.i].b ? "on" : ""}" data-b title="Bonus item" aria-label="Bonus item">★</button><input type="number" min="0" max="20" step="0.5" value="${K[it.i].p}" title="Points" aria-label="Points of item ${it.i + 1}"></div>`).join("")}</div>
+    <div class="qrow end"><button class="qb ghost" id="qSh">🖨 Print sheets</button><button class="qb" id="qOk">✔ Save key</button></div>`;
+    const info = () => { const m = K.filter(k => !k.a && !k.b).length; $("#qMiss").textContent = m ? m + " item(s) without an answer" : "Key complete"; $("#qMiss").className = "qpill " + (m ? "warn" : "ok"); $("#qH").textContent = QC.hps(K); qSave(); };
+    el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { set = b.dataset.s; draw(); });
+    el.querySelectorAll(".qk").forEach(r => { const k = K[+r.dataset.i]; r.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const c = b.dataset.c; k.a = k.a.includes(c) ? k.a.replace(c, "") : [...(k.a + c)].sort().join(""); b.classList.toggle("on"); b.setAttribute("aria-pressed", k.a.includes(c)); info(); }); r.querySelector("[data-b]").onclick = e => { k.b = !k.b; e.currentTarget.classList.toggle("on", k.b); info(); }; r.querySelector("input").onchange = e => { k.p = Math.max(0, Math.min(20, +e.target.value || 0)); e.target.value = k.p; info(); }; });
+    $("#qOk").onclick = () => { qSave(); toast("Answer key saved ✓"); viewQrtHome("exams"); }; $("#qSh").onclick = () => { qSave(); qSheets(x); };
+    $("#qPaste").onclick = () => { const m = qModal(`<h3>Type or paste the key</h3><p>Set ${set}. One letter per item, in order. Spaces, numbers and commas are ignored.</p><textarea id="qPk" rows="4" placeholder="ABCDA BCDAB…" style="min-height:110px"></textarea><div class="qrow end"><button class="qb ghost" data-x>Cancel</button><button class="qb" id="qPo">Use this key</button></div>`); m.querySelector("#qPk").focus(); m.querySelector("#qPo").onclick = () => { const s = m.querySelector("#qPk").value.toUpperCase().replace(/TRUE/g, "T").replace(/FALSE/g, "F").replace(/[^A-Z]/g, ""), I = its.filter(i => !i.h); let bad = []; [...s].slice(0, I.length).forEach((c, i) => { const ok = Array.from({ length: I[i].ch }, (_, k) => QC.letter(I[i].t, k)); if (ok.includes(c)) K[i].a = c; else bad.push(i + 1); }); qSave(); m.remove(); draw(); toast(bad.length ? "Not a choice in item " + bad.slice(0, 8).join(", ") : `${Math.min(s.length, I.length)} answers added ✓`); }; };
+  }; draw();
+}
+
+/* ---------- answer sheets ---------- */
+function qSheets(x) {
+  const el = qSub("Answer sheets", x.title, () => viewQrtHome("exams")), Y = QC.layout(x.parts, x.sets), S = { c: x.cls.find(c => qCls(c)), mode: "named", n: Y.per * 5, set: "mix" };
+  const make = () => { const c = qCls(S.c), ci = x.cls.indexOf(S.c), base = { ci, section: c.section || c.name, school: SCHOOL }, st = i => x.sets > 1 ? S.set === "mix" ? QC.L[i % x.sets] : S.set : ""; return S.mode === "named" ? qSort(qLive(c)).map((l, i) => QC.sheetSvg(x, { ...base, no: l.n, name: l.name, set: st(i) })) : Array(S.n).fill(QC.sheetSvg(x, base)); };
+  const draw = () => {
+    if (!S.c) { el.innerHTML = qEmpty("👥", "This exam has no class", "Add a class in the exam details first."); return; }
+    const L = make(); el.innerHTML = `<div class="qform"><label>Class<select id="qC">${x.cls.filter(qCls).map(c => `<option value="${c}" ${c === S.c ? "selected" : ""}>${esc(qCls(c).name)}</option>`).join("")}</select></label><label>Kind of sheet<select id="qM"><option value="named">With learner's name</option><option value="blank" ${S.mode === "blank" ? "selected" : ""}>Blank (learner shades the class no.)</option></select></label>${S.mode === "blank" ? `<label>Number of copies<input type="number" id="qN" min="1" max="200" value="${S.n}"></label>` : x.sets > 1 ? `<label>Set<select id="qS"><option value="mix">Alternate the sets</option>${Object.keys(x.keys).map(s => `<option ${S.set === s ? "selected" : ""} value="${s}">All Set ${s}</option>`).join("")}</select></label>` : ""}</div>
+    <p class="qnote">${L.length} sheet(s) · ${Math.ceil(L.length / Y.per)} A4 page(s). Use plain white A4 paper. ${S.mode === "named" ? "The QR code tells the app who owns the paper, so give each learner the correct sheet." : "Give each learner the class number shown in the Classes tab."}</p><div class="qprev">${L[0]}</div><div class="qrow end"><button class="qb" id="qP" ${L.length ? "" : "disabled"}>🖨 Print or save as PDF</button></div>`;
+    $("#qC").onchange = e => { S.c = e.target.value; draw(); }; $("#qM").onchange = e => { S.mode = e.target.value; draw(); }; if ($("#qN")) $("#qN").onchange = e => { S.n = Math.max(1, Math.min(200, Math.round(+e.target.value) || 1)); draw(); }; if ($("#qS")) $("#qS").onchange = e => { S.set = e.target.value; draw(); };
+    $("#qP").onclick = () => { x.pr = 1; qSave(); let h = ""; for (let i = 0; i < L.length; i += Y.per) h += `<div class="qp-a4 p${Y.per}">${L.slice(i, i + Y.per).join("")}</div>`; qPrint(h); };
+  }; draw();
+}
+
+/* ---------- camera ---------- */
+async function qCam(video) { // starts the back camera; stops when the page changes
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser cannot use the camera here. Use “Choose photos” instead.");
+  let s; try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); } catch { throw new Error("The camera is not available. Allow the camera in the browser, or use “Choose photos”."); }
+  const stop = () => s.getTracks().forEach(t => t.stop()); if (!video.isConnected) { stop(); throw new Error(""); } unsubs.push(stop); video.srcObject = s; await video.play().catch(() => { });
+  const t = s.getVideoTracks()[0]; return { stop, torch: (t.getCapabilities?.() || {}).torch ? v => t.applyConstraints({ advanced: [{ torch: v }] }).catch(() => { }) : null };
+}
+function qGrab(src, w, h, max) { const k = Math.min(1, max / Math.max(w, h)), c = qGrab.c || (qGrab.c = document.createElement("canvas")); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(src, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height); }
+async function qReadQr(src, w, h) { // any QR text on the picture (school ID)
+  if (QT.bd === undefined) { QT.bd = null; try { if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) QT.bd = new BarcodeDetector({ formats: ["qr_code"] }); } catch { } }
+  if (QT.bd) try { const r = await QT.bd.detect(src); return r[0] ? r[0].rawValue : ""; } catch { QT.bd = null; }
+  if (!window.jsQR) await loadScript("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"); const im = qGrab(src, w, h, 720), r = window.jsQR(im.data, im.width, im.height, { inversionAttempts: "dontInvert" }); return r ? r.data : "";
+}
+function qPut(x, cid, no, r) { // save one checked paper
+  const R = (x.res[cid] = x.res[cid] || {}), key = x.keys[r.set] || x.keys.A; R[no] = { s: r.set, a: r.ans.join(","), t: new Date().toISOString(), ...(r.flags.length ? { f: r.flags } : {}) }; qSave(); return { score: QC.score(key, r.ans), hps: QC.hps(key) };
+}
+const qAns = p => p.a.split(",");
+const qScore = (x, p) => QC.score(x.keys[p.s] || x.keys.A, qAns(p)), qHps = (x, s) => QC.hps(x.keys[s] || x.keys.A);
+function qScanView(x) {
+  if (Object.values(x.keys).some(K => K.some(k => !k.a && !k.b))) toast("Some items have no answer in the key yet");
+  const el = qSub("Check papers", x.title, () => { x.pr = x.pr || 0; viewQrtHome("exams"); }), log = []; let last = "", paused = false, cam = null, lastDone = { k: "", t: 0 }, on = false;
+  el.innerHTML = `<div class="qscan"><div class="qcam"><video id="qV" playsinline muted></video><canvas id="qO"></canvas><div class="qmsg" id="qMsg">Starting the camera…</div></div><div class="qside"><div class="qrow"><button class="qb" id="qF">🖼 Choose photos</button><button class="qb ghost" id="qL" hidden>🔦 Light</button><button class="qb green" id="qR">📊 Results</button></div><p class="qnote">Hold the phone flat over the paper until the 4 black dots are inside the frame. It is captured by itself, then place the next paper.</p><div id="qLog" class="qlog" aria-live="polite"></div></div></div><input type="file" id="qFi" accept="image/*" multiple hidden>`;
+  const V = $("#qV"), O = $("#qO"), say = (t, c = "") => { const m = $("#qMsg"); if (m) { m.textContent = t; m.className = "qmsg " + c; } };
+  const find = c => qDb().exams.find(e => e.code === c), drawLog = () => { const L = $("#qLog"); if (!L) return; L.innerHTML = log.slice(0, 40).map((g, i) => `<button class="qlg ${g.bad ? "bad" : g.f ? "warn" : ""}" data-i="${i}"><b>${esc(g.name)}</b><span>${g.bad ? esc(g.bad) : `${g.score}/${g.hps}`}</span>${g.f ? `<small>${g.f} unclear item(s), tap to review</small>` : ""}</button>`).join("") || '<p class="qnote">Checked papers will appear here.</p>'; L.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const g = log[+b.dataset.i]; if (g.no) { paused = true; qReview(x, g.cid, g.no, () => { const p = (x.res[g.cid] || {})[g.no]; if (p) { g.score = qScore(x, p); g.f = (p.f || []).length; } else g.bad = "Removed"; paused = false; drawLog(); }); } }); };
+  const take = async (r, live, thumb) => { // r = scan result
+    if (r.unknown) { say("This paper is from an exam that is not on this device", "bad"); return false; }
+    if (r.ex !== x) { say(`This paper is from “${r.ex.title}”`, "bad"); return false; }
+    const cid = x.cls[r.pay.ci], c = qCls(cid); if (!c) { say("The class of this paper was removed", "bad"); return false; }
+    if (r.bad === "no" || !c.learners.some(l => l.n === r.no) || r.bad === "set") {
+      if (live) paused = true; const need = r.bad !== "set" || !c.learners.some(l => l.n === r.no);
+      const got = await new Promise(res => { const m = qModal(`<h3>${need ? "Whose paper is this?" : "Which set is this?"}</h3><p>${need ? "The class number is not clear or is not in the class list." : "The set was not shaded clearly."}</p>${thumb ? `<img class="qth" src="${thumb()}" alt="Scanned paper">` : ""}<div class="qform">${need ? `<label class="w2">Learner<select id="qWho"><option value="">Choose…</option>${qSort(qLive(c)).map(l => `<option value="${l.n}">${l.n}. ${esc(l.name)}</option>`).join("")}</select></label>` : ""}${x.sets > 1 && !r.set ? `<label>Set<select id="qWs">${Object.keys(x.keys).map(s => `<option>${s}</option>`).join("")}</select></label>` : ""}</div><div class="qrow end"><button class="qb ghost" id="qSk">Skip this paper</button><button class="qb" id="qGo">Save</button></div>`); const out = v => { m.remove(); res(v); }; m.addEventListener("click", e => { if (e.target === m) res(null); }); m.querySelector("#qSk").onclick = () => out(null); m.querySelector("#qGo").onclick = () => { const no = need ? +m.querySelector("#qWho").value : r.no; if (!no) return toast("Choose the learner"); out({ no, set: r.set || (m.querySelector("#qWs") ? m.querySelector("#qWs").value : "A") }); }; });
+      if (live) paused = false; if (!got) return true; Object.assign(r, got);
+    }
+    const l = c.learners.find(q => q.n === r.no), old = (x.res[cid] || {})[r.no];
+    if (old) { const A = qAns(old), diff = r.ans.filter((a, i) => a !== A[i]).length + (old.s !== r.set ? 1 : 0); if (!diff) { say(`${l.name} is already checked`, "ok"); return true; } if (live) paused = true; const y = await qAsk("Already checked", `${l.name} already has a checked paper, and ${diff} answer(s) are different now.\nReplace it with this new one?`, "Replace", "Keep the old one"); if (live) paused = false; if (!y) return true; }
+    const s = qPut(x, cid, r.no, r); if (thumb) QT.img[x.id + cid + r.no] = thumb(); log.unshift({ name: l.name, cid, no: r.no, ...s, f: r.flags.length }); drawLog(); say(`${l.name}: ${s.score}/${s.hps}`, "ok"); AUDIO.sfx(r.flags.length ? "wrong" : "correct"); navigator.vibrate?.(60); return true;
+  };
+  $("#qFi").onchange = async e => { const F = [...e.target.files]; e.target.value = ""; paused = true; for (const f of F) { say(`Checking ${f.name}…`); let bmp; try { bmp = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch { log.unshift({ name: f.name, bad: "Not a picture" }); drawLog(); continue; } let r = null, im; for (const mx of [1700, 1200, 2400]) { im = qGrab(bmp, bmp.width, bmp.height, mx); r = QC.scan(im, find); if (r) break; } if (!r) { log.unshift({ name: f.name, bad: "Sheet not found" }); drawLog(); } else { const cp = document.createElement("canvas"), k = Math.min(1, 900 / Math.max(bmp.width, bmp.height)); cp.width = bmp.width * k; cp.height = bmp.height * k; cp.getContext("2d").drawImage(bmp, 0, 0, cp.width, cp.height); const ok = await take(r, false, () => cp.toDataURL("image/jpeg", .6)); if (!ok) { log.unshift({ name: f.name, bad: "Paper of another exam" }); drawLog(); } } bmp.close?.(); if (!el.isConnected) return; await new Promise(r => setTimeout(r, 0)); } paused = false; if (!on) say("Done. You can choose more photos.", "ok"); };
+  $("#qF").onclick = () => $("#qFi").click(); $("#qR").onclick = () => qResults(x); drawLog();
+  const loop = async () => {
+    if (!V.isConnected) return; if (!paused && V.videoWidth) {
+      const im = qGrab(V, V.videoWidth, V.videoHeight, (QC.layout(x.parts, x.sets) || {}).f === "f" ? 1600 : 1280), r = QC.scan(im, find), g = O.getContext("2d"); O.width = im.width; O.height = im.height; g.clearRect(0, 0, O.width, O.height);
+      if (r) { g.lineWidth = 6; g.strokeStyle = r.unknown || r.ex !== x ? "#ff5c5c" : "#35e07f"; g.beginPath(); r.quad.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke();
+        const id = JSON.stringify([r.pay, r.no, r.set, r.ans]), who = r.pay.code + r.pay.ci + "-" + r.no; if (id === last) { if (!(lastDone.k === who + id || (lastDone.k.startsWith(who) && Date.now() - lastDone.t < 2500))) { const cv = qGrab.c, th = cv.toDataURL("image/jpeg", .6); await take(r, true, () => th); lastDone = { k: who + id, t: Date.now() }; } } last = id;
+      } else { last = ""; if (Date.now() - lastDone.t > 2500) say("Place a paper inside the frame"); }
+    } timers.push(setTimeout(loop, 90)); if (timers.length > 200) timers.splice(0, 150);
+  };
+  qCam(V).then(c => { cam = c; on = true; say("Place a paper inside the frame"); if (c.torch) { let v = false; $("#qL").hidden = false; $("#qL").onclick = () => c.torch(v = !v); } loop(); }).catch(e => { if (e.message) say(e.message, "bad"); });
+}
+function qReview(x, cid, no, done) {
+  const p = x.res[cid][no], c = qCls(cid), l = c.learners.find(q => q.n === no) || { name: "Learner " + no }, A = qAns(p), F = new Set(p.f || []), its = QC.items(x.parts); let set = p.s;
+  const pic = QT.img[x.id + cid + no], m = document.createElement("div"); m.className = "qmod"; document.body.appendChild(m);
+  const draw = () => {
+    const K = x.keys[set] || x.keys.A;
+    m.innerHTML = `<div class="qbox wide"><div class="qtop"><div><h3>${esc(l.name)}</h3><small>${esc(c.name)} · Class No. ${no}</small></div><span class="qpill big">${QC.score(K, A)} / ${QC.hps(K)}</span></div>${x.sets > 1 ? `<div class="qseg">${Object.keys(x.keys).map(s => `<button data-s="${s}" class="${s === set ? "on" : ""}">Set ${s}</button>`).join("")}</div>` : ""}<p class="qnote">Tap a letter to correct what the camera read. <span class="qdot g"></span> correct <span class="qdot r"></span> wrong <span class="qdot y"></span> unclear, please check</p><div class="qrev">${pic ? `<img class="qth" src="${pic}" alt="Scanned paper">` : ""}<div class="qkeys small">${its.map(it => it.h ? `<div class="qk-h">${esc(it.h)}</div>` : `<div class="qk ${F.has(it.i) ? "unc" : ""}" data-i="${it.i}"><b>${it.i + 1}</b><span>${Array.from({ length: it.ch }, (_, k) => { const L = QC.letter(it.t, k), on = (A[it.i] || "").includes(L), ok = QC.right(K[it.i], A[it.i] || ""); return `<button data-c="${L}" class="${on ? ok ? "good" : "wrong" : K[it.i].a.includes(L) ? "want" : ""}" aria-pressed="${on}">${L}</button>`; }).join("")}</span></div>`).join("")}</div></div><div class="qrow end"><button class="qb red" data-rm>🗑 Remove paper</button><button class="qb ghost" data-no>Cancel</button><button class="qb" data-ok>✔ Save</button></div></div>`;
+    m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { set = b.dataset.s; draw(); }); m.querySelectorAll(".qk").forEach(r => r.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const i = +r.dataset.i, L = b.dataset.c; A[i] = (A[i] || "").includes(L) ? A[i].replace(L, "") : F.has(i) || (A[i] || "").length !== 1 ? [...((A[i] || "") + L)].sort().join("") : L; F.delete(i); const t = m.querySelector(".qbox").scrollTop; draw(); m.querySelector(".qbox").scrollTop = t; }));
+    const end = () => { m.remove(); done && done(); }; m.querySelector("[data-no]").onclick = end; m.querySelector("[data-ok]").onclick = () => { p.s = set; p.a = A.join(","); delete p.f; p.e = 1; qSave(); toast("Saved ✓"); end(); };
+    m.querySelector("[data-rm]").onclick = async () => { if (await qAsk("Remove this paper?", `The checked paper of ${l.name} will be removed. You can scan it again.`, "Remove", "Keep it", true)) { delete x.res[cid][no]; delete QT.img[x.id + cid + no]; qSave(); end(); } };
+  }; draw();
+}
+
+/* ---------- results ---------- */
+function qResults(x, cid, tab = "s") {
+  cid = cid && qCls(cid) ? cid : x.cls.find(c => qCls(c) && qDone(x, c)) || x.cls.find(qCls); const el = qSub("Results", x.title, () => viewQrtHome("exams")); if (!cid) { el.innerHTML = qEmpty("👥", "This exam has no class", ""); return; }
+  const c = qCls(cid), R = x.res[cid] || {}, L = qSort(c.learners.filter(l => !l.x || R[l.n])), sc = l => R[l.n] ? qScore(x, R[l.n]) : null, sets = Object.keys(x.keys), H = qHps(x, "A"), same = sets.every(s => qHps(x, s) === H), pc = l => sc(l) / qHps(x, R[l.n].s) * 100;
+  const got = L.filter(l => R[l.n]), P = QC.stats(got.map(pc), 100), S = QC.stats(got.map(sc), H); let aSet = sets[0];
+  const an = () => QC.analysis(x.parts, x.keys[aSet], got.filter(l => R[l.n].s === aSet).map(l => qAns(R[l.n])));
+  const tabS = () => `<div class="qstats">${[["Checked", `${got.length} / ${L.length}`], ["Mean score", S ? S.mean.toFixed(2) : "–"], ["MPS", P ? qPct(P.mean) : "–"], ["Highest", S ? S.hi : "–"], ["Lowest", S ? S.lo : "–"], ["Got 75% or higher", P ? P.mastery : "–"]].map(s => `<div><b>${s[1]}</b><small>${s[0]}</small></div>`).join("")}</div><div class="qtw"><table class="qt"><thead><tr><th>No.</th><th class="l">Learner</th>${x.sets > 1 ? "<th>Set</th>" : ""}<th>Score</th><th>%</th><th></th></tr></thead><tbody>${L.map(l => { const p = R[l.n]; return `<tr><td>${l.n}</td><td class="l">${esc(l.name)}</td>${x.sets > 1 ? `<td>${p ? p.s : ""}</td>` : ""}<td><b>${p ? sc(l) : "–"}</b></td><td>${p ? qPct(pc(l)) : ""}</td><td>${p ? `<button class="qb sm ${p.f ? "amber" : "ghost"}" data-rv="${l.n}">${p.f ? `⚠ ${p.f.length} unclear` : "Review"}</button>` : `<button class="qb sm ghost" data-mn="${l.n}">Type answers</button>`}</td></tr>`; }).join("")}</tbody></table></div>`;
+  const tabI = () => { const A = an(), n = got.filter(l => R[l.n].s === aSet).length; return `${sets.length > 1 ? `<div class="qseg">${sets.map(s => `<button data-as="${s}" class="${s === aSet ? "on" : ""}">Set ${s}</button>`).join("")}</div>` : ""}<p class="qnote">${n} paper(s). Difficulty (p) = part of the class that got it right. Discrimination (D) = upper 27% minus lower 27%, shown when there are at least 10 papers. Retain: D ≥ .20 and p from .20 to .80. Reject: D below .10. Others: Revise.</p><div class="qtw"><table class="qt"><thead><tr><th>Item</th><th>Key</th><th>Correct</th><th>p</th><th>Difficulty</th><th>D</th><th>Decision</th><th>Mastery</th><th>Answers</th></tr></thead><tbody>${A.map(a => `<tr><td>${a.i + 1}</td><td><b>${x.keys[aSet][a.i].b ? "★" : x.keys[aSet][a.i].a || "–"}</b></td><td>${a.c}</td><td>${n ? a.p.toFixed(2) : "–"}</td><td>${n ? a.dif : "–"}</td><td>${a.d == null ? "–" : a.d.toFixed(2)}</td><td>${a.dec ? `<span class="qdec ${a.dec}">${a.dec}</span>` : "–"}</td><td>${n ? a.lvl : "–"}</td><td class="l qdis">${Object.entries(a.cnt).map(([k, v]) => `<span class="${x.keys[aSet][a.i].a.includes(k) ? "k" : ""}">${k} ${v}</span>`).join("")}${a.blank ? `<span>blank ${a.blank}</span>` : ""}${a.multi ? `<span>2+ ${a.multi}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>`; };
+  const draw = () => {
+    el.innerHTML = `<div class="qrow">${x.cls.filter(qCls).length > 1 ? `<select id="qC" class="qsel" aria-label="Class">${x.cls.filter(qCls).map(k => `<option value="${k}" ${k === cid ? "selected" : ""}>${esc(qCls(k).name)}</option>`).join("")}</select>` : `<b class="qcn">${esc(c.name)}</b>`}<div class="qseg"><button data-v="s" class="${tab === "s" ? "on" : ""}">Scores</button><button data-v="i" class="${tab === "i" ? "on" : ""}">Item analysis</button></div></div>${tab === "s" ? tabS() : tabI()}<div class="qrow end"><button class="qb ghost" id="qXl">📗 Save (Excel)</button><button class="qb ghost" id="qPd">📕 Save (PDF)</button><button class="qb green" id="qEc">📤 Send to ECR</button></div>`;
+    if ($("#qC")) $("#qC").onchange = e => qResults(x, e.target.value, tab); el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { tab = b.dataset.v; draw(); }); el.querySelectorAll("[data-as]").forEach(b => b.onclick = () => { aSet = b.dataset.as; draw(); });
+    el.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => qReview(x, cid, +b.dataset.rv, () => qResults(x, cid, tab))); el.querySelectorAll("[data-mn]").forEach(b => b.onclick = () => { const n = +b.dataset.mn; (x.res[cid] = x.res[cid] || {})[n] = { s: "A", a: Array(QC.total(x.parts)).fill("").join(","), t: new Date().toISOString(), e: 1 }; qReview(x, cid, n, () => { const p = x.res[cid][n]; if (p && !p.a.replace(/,/g, "")) { delete x.res[cid][n]; } qSave(); qResults(x, cid, tab); }); });
+    const need = () => got.length || (toast("No checked papers yet"), false);
+    $("#qXl").onclick = () => { if (!need()) return; const T = v => ({ v, s: 1 }), h = v => ({ v, s: 2 }), t = v => ({ v, s: 3 }), k = v => ({ v, s: 4 }), n2 = v => ({ v, s: 6 }), pp = v => ({ v, s: 5 }), top = [[T(x.title)], [`${c.name}  |  ${qDate(x.date)}  |  Highest possible score: ${same ? H : "see set"}`], [`Checked: ${got.length} of ${L.length}   Mean: ${S.mean.toFixed(2)}   MPS: ${P.mean.toFixed(2)}%   Got 75% or higher: ${P.mastery}`], []];
+      const sh = [{ name: "Scores", cols: [6, 38, 6, 6, 9, 11], rows: [...top, ["No.", "Learner", "Sex", "Set", "Score", "Percent"].map(h), ...L.map(l => [k(l.n), t(l.name), k(l.sex), k(R[l.n] ? R[l.n].s : ""), k(sc(l) ?? ""), pp(R[l.n] ? pc(l) / 100 : "")])] }]; const keep = aSet;
+      sets.forEach(s => { aSet = s; const A = an(); sh.push({ name: "Item analysis" + (sets.length > 1 ? " " + s : ""), land: 1, cols: [6, 8, 9, 8, 14, 8, 10, 17, 40], rows: [[T(x.title + (sets.length > 1 ? " - Set " + s : ""))], [c.name], [], ["Item", "Key", "Correct", "p", "Difficulty", "D", "Decision", "Mastery", "Answers"].map(h), ...A.map(a => [k(a.i + 1), k(x.keys[s][a.i].b ? "Bonus" : x.keys[s][a.i].a), k(a.c), n2(a.p), k(a.dif), a.d == null ? k("") : n2(a.d), k(a.dec), k(a.lvl), t(Object.entries(a.cnt).map(([q, v]) => q + ": " + v).join("   ") + (a.blank ? "   blank: " + a.blank : ""))])] }); }); aSet = keep;
+      sh.push({ name: "Answers", land: 1, cols: [6, 38, 6, ...Array(QC.total(x.parts)).fill(5)], rows: [[T(x.title)], [], ["No.", "Learner", "Set", ...x.keys.A.map((_, i) => i + 1)].map(h), ...got.map(l => [k(l.n), t(l.name), k(R[l.n].s), ...qAns(R[l.n]).map(k)])] }); qXlsx(sh, `${x.title} - ${c.name}`); };
+    $("#qPd").onclick = () => { if (!need()) return; const A = tab === "i"; qPrint(`<div class="qp-doc">${qHead(x.title, [c.name, qDate(x.date), A ? "Item analysis" + (sets.length > 1 ? " – Set " + aSet : "") : "Scores"])}${A ? tabI() : tabS()}<div class="qp-sig"><span>${esc((AUTH.user && AUTH.user.name) || "")}</span><small>Teacher</small></div></div>`, A); };
+    $("#qEc").onclick = () => { if (!need()) return; qSendEcr(x, c, got, sc, same ? H : 0, $("#qEc")); };
+  }; draw();
+}
+const Q_COL = { ww: i => "Written Work " + (i + 1), pt: i => "Performance Task " + (i + 1), ex: i => ["Summative Test 1", "Summative Test 2", "Term Exam"][i] };
+function qSendEcr(x, c, got, sc, H, btn) {
+  if (!H) return qModal('<h3>The sets have different totals</h3><p>Every set must have the same highest possible score before the scores can go to one ECR column.</p><div class="qrow end"><button class="qb" data-x>OK</button></div>'); if (!qDb().link) { toast("Connect DJC One Click first"); return viewQrtHome("link"); }
+  const unc = got.filter(l => x.res[c.id][l.n].f).length;
+  qRun(btn, "Loading…", async () => {
+    const B = await qApi({ a: "boot" }); if (!B.ecr.length) throw new Error("You have no class record yet. Open DJC ECR and add your class first.");
+    const S = Object.assign({ id: (B.ecr.find(e => c.q && e.section.toUpperCase() === String(c.q.section).toUpperCase()) || B.ecr[0]).id, term: 1, comp: "ww", col: null }, (x.ecr || {})[c.id] && B.ecr.some(e => e.id === x.ecr[c.id].id) ? x.ecr[c.id] : {});
+    const m = qModal(""), box = m.querySelector(".qbox"), used = i => { const h = (B.ecr.find(e => e.id === S.id).hps[S.term] || {})[S.comp] || []; return h[i] !== "" && h[i] != null; };
+    const draw = () => { const n = S.comp === "ex" ? 3 : 10; if (S.col == null || S.col >= n) { S.col = [...Array(n).keys()].find(i => !used(i)) ?? 0; }
+      box.innerHTML = `<h3>📤 Send to ECR</h3><p><b>${esc(x.title)}</b> · ${got.length} learner(s) · highest possible score ${H}</p>${unc ? `<p class="qwarn">${unc} paper(s) still have unclear items. Review them first if you can.</p>` : ""}<div class="qform"><label class="w2">Class record<select data-f="id">${B.ecr.map(e => `<option value="${esc(e.id)}" ${e.id === S.id ? "selected" : ""}>${esc([e.name, e.section].filter(Boolean).join(" – "))} (${e.learners})</option>`).join("")}</select></label><label>Term<select data-f="term">${[1, 2, 3].map(t => `<option ${t === S.term ? "selected" : ""} value="${t}">Term ${t}</option>`).join("")}</select></label><label>Component<select data-f="comp">${[["ww", "Written Works"], ["pt", "Performance Tasks"], ["ex", "Examinations"]].map(k => `<option value="${k[0]}" ${k[0] === S.comp ? "selected" : ""}>${k[1]}</option>`).join("")}</select></label><label class="w2">Column<select data-f="col">${Array.from({ length: n }, (_, i) => `<option value="${i}" ${i === S.col ? "selected" : ""}>${Q_COL[S.comp](i)}${used(i) ? " (already has scores)" : ""}</option>`).join("")}</select></label></div><p class="qnote">The scores wait in your DJC ECR. Nothing changes there until you click “Put in ECR”. After that, use “Send to Adviser” in the ECR as usual.</p><div class="qrow end"><button class="qb ghost" data-x>Cancel</button><button class="qb green" data-go2>Send ${got.length} score(s)</button></div>`;
+      box.querySelectorAll("[data-f]").forEach(s => s.onchange = () => { const f = s.dataset.f; S[f] = f === "term" || f === "col" ? +s.value : s.value; if (f !== "col") S.col = null; draw(); });
+      box.querySelector("[data-go2]").onclick = e => qRun(e.currentTarget, "Sending…", async () => { const r = await qApi({ a: "scores", ecr: S.id, term: S.term, comp: S.comp, col: S.col, hps: H, title: x.title, date: x.date, exam: x.code + "-" + c.id, rows: got.map(l => ({ c: c.q ? l.c : "", n: l.name, s: sc(l) })) }); (x.ecr = x.ecr || {})[c.id] = { ...S }; qSave(); box.innerHTML = `<h3>✅ Sent to your ECR</h3><p>${r.sent} score(s) for <b>${esc(r.cls)}</b>, Term ${S.term}, ${Q_COL[S.comp](S.col)}.</p>${r.missing.length ? `<p class="qwarn">Not in that class record: ${r.missing.map(esc).join("; ")}</p>` : ""}<p>Open DJC ECR, then click <b>Put in ECR</b> on the “Scores from QRTestNGrade” card.</p><div class="qrow end"><button class="qb" data-x>Done</button></div>`; });
+    }; draw();
+  });
+}
+
+/* ---------- classes ---------- */
+function qMerge(c, list) { // keeps the class number of each learner; learners who left are only hidden
+  const used = new Set(); let nx = Math.max(0, ...c.learners.map(l => l.n)) + 1;
+  list.forEach(r => { let l = c.learners.find(q => !used.has(q) && r.c && q.c === r.c) || c.learners.find(q => !used.has(q) && qNm(q.name) === qNm(r.name)); if (!l) { l = { n: nx++ }; c.learners.push(l); } Object.assign(l, { name: r.name, sex: r.sex, c: r.c || l.c || qCode(12) }); delete l.x; used.add(l); });
+  c.learners.forEach(l => { if (!used.has(l)) l.x = 1; });
+}
+function qTabClasses(el) {
+  const D = qDb();
+  el.innerHTML = `<div class="qtop"><div><h2>My classes</h2><small>The names are saved only on this device</small></div><div class="qrow"><button class="qb" id="qOc">🔗 Get from One Click</button><button class="qb ghost" id="qPa">＋ Paste a list</button></div></div>${D.classes.length ? `<div class="qlist">${D.classes.map(c => `<div class="qitem"><div class="qi-t"><b>${esc(c.name)}</b><small>${qLive(c).length} learners · ${c.q ? "from DJC One Click" : "typed list"}</small></div><div class="qrow"><button class="qb ghost" data-l="${c.id}">📋 Class list</button>${c.q ? `<button class="qb ghost" data-u="${c.id}">↻ Update</button>` : `<button class="qb ghost" data-e="${c.id}">✏️ Edit</button>`}<button class="qb red" data-d="${c.id}" aria-label="Delete ${esc(c.name)}">🗑</button></div></div>`).join("")}</div>` : qEmpty("👥", "No classes yet", "Get your section from DJC One Click so the scores and attendance can be sent back, or paste a list of names.")}`;
+  const on = (k, f) => el.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => f(qCls(b.dataset[k]), b));
+  $("#qPa").onclick = () => qPasteClass(); on("e", c => qPasteClass(c)); on("l", qClassList);
+  on("d", async c => { const n = D.exams.filter(x => qDone(x, c.id)).length; if (await qAsk("Delete this class?", `“${c.name}” will be removed from this device.${n ? `\n${n} exam(s) have checked papers of this class. Those scores will no longer be shown.` : ""}\nThis cannot be undone.`, "Delete", "Keep it", true)) { D.classes = D.classes.filter(k => k !== c); D.att = D.att.filter(a => a.cls !== c.id); D.exams.forEach(x => delete x.res[c.id]); qSave(); viewQrtHome("classes"); } });
+  on("u", (c, b) => qRun(b, "Updating…", async () => { qMerge(c, await qApi({ a: "learners", q: c.q })); qSave(); viewQrtHome("classes"); toast("Class list updated ✓"); }));
+  $("#qOc").onclick = e => { if (!D.link) { toast("Connect DJC One Click first"); return viewQrtHome("link"); } qRun(e.currentTarget, "Loading…", async () => { const B = await qApi({ a: "boot" }), sec = B.sections; if (!sec.length) throw new Error("No adviser has encoded a section yet."); const m = qModal(`<h3>Choose a section</h3><input class="qsel" id="qFl" placeholder="Search section…" aria-label="Search section"><div class="qpick">${sec.map((s, i) => `<button data-i="${i}"><b>${esc(s.section)}</b><small>Grade ${esc(s.grade)} · ${esc([s.track, s.cluster].filter(Boolean).join(" · "))}</small></button>`).join("")}</div><div class="qrow end"><button class="qb ghost" data-x>Cancel</button></div>`); m.querySelector("#qFl").oninput = e => { const q = e.target.value.toLowerCase(); m.querySelectorAll("[data-i]").forEach(b => b.hidden = !b.textContent.toLowerCase().includes(q)); };
+    m.querySelectorAll("[data-i]").forEach(b => b.onclick = () => qRun(b, "Loading…", async () => { const s = sec[+b.dataset.i], q = { grade: s.grade, track: s.track, cluster: s.cluster, section: s.section }, L = await qApi({ a: "learners", q }); if (!L.length) throw new Error("This section has no learners yet."); let c = D.classes.find(k => k.q && JSON.stringify(k.q) === JSON.stringify(q)); if (!c) { c = { id: rid(6), name: `${s.grade} - ${String(s.section).toUpperCase()}`, section: String(s.section).toUpperCase(), q, learners: [] }; D.classes.push(c); } qMerge(c, L); qSave(); m.remove(); viewQrtHome("classes"); toast(`${L.length} learners added ✓`); })); }); };
+}
+function qPasteClass(c) {
+  const m = qModal(`<h3>${c ? "Edit class" : "Paste a class list"}</h3><div class="qform"><label class="w2">Class name<input id="qCn" maxlength="40" value="${esc(c ? c.name : "")}" placeholder="Example: 12 - RIZAL"></label></div><p class="qnote">One learner per line: LAST NAME, FIRST NAME. Put a line that says FEMALE before the girls. You can copy the column from Excel.</p><textarea id="qCl" rows="9">${c ? esc(["MALE", ...qSort(qLive(c)).filter(l => l.sex !== "F").map(l => l.name), "FEMALE", ...qSort(qLive(c)).filter(l => l.sex === "F").map(l => l.name)].join("\n")) : ""}</textarea><p class="qnote">Attendance of a typed list cannot be sent to the SF2. Use “Get from One Click” for that.</p><div class="qrow end"><button class="qb ghost" data-x>Cancel</button><button class="qb" id="qCo">Save class</button></div>`);
+  m.querySelector("#qCo").onclick = () => { const name = m.querySelector("#qCn").value.trim(); let sex = "M"; const L = []; m.querySelector("#qCl").value.split(/\r?\n/).forEach(r => { const t = r.split("\t").map(s => s.trim()), s = (t.find(v => /[A-Za-zÑñ]{2}/.test(v)) || "").replace(/^\d+[.)]?\s*/, "").slice(0, 80); if (!s) return; if (/^(fe)?male(s)?$|^(boys|girls)$/i.test(s)) { sex = /^(f|g)/i.test(s) ? "F" : "M"; return; } const g = t.find(v => /^(m|f|male|female)$/i.test(v)); if (!L.some(l => qNm(l.name) === qNm(s))) L.push({ name: s.toUpperCase(), sex: g ? g[0].toUpperCase() : sex }); }); if (!name) return toast("Type the class name"); if (!L.length) return toast("Paste at least one name"); if (L.length > 99) return toast("Up to 99 learners per class"); if (!c) { c = { id: rid(6), name, section: name, learners: [] }; qDb().classes.push(c); } c.name = c.section = name; qMerge(c, L); qSave(); m.remove(); viewQrtHome("classes"); toast(`${L.length} learners saved ✓`); };
+}
+function qClassList(c) {
+  const L = [...qLive(c)].sort((a, b) => a.n - b.n), el = qSub(c.name, "Class numbers used on blank answer sheets", () => viewQrtHome("classes"));
+  el.innerHTML = `<div class="qtw"><table class="qt"><thead><tr><th>Class No.</th><th class="l">Learner</th><th>Sex</th></tr></thead><tbody>${L.map(l => `<tr><td>${l.n}</td><td class="l">${esc(l.name)}</td><td>${l.sex}</td></tr>`).join("")}</tbody></table></div><div class="qrow end"><button class="qb ghost" id="qQc">🪪 Print QR cards</button><button class="qb" id="qPl">🖨 Print class list</button></div><p class="qnote">Learners with the new school ID already have this QR code at the back. The QR cards are for learners who do not have the ID yet.</p>`;
+  $("#qPl").onclick = () => qPrint(`<div class="qp-doc">${qHead("Class List", [c.name])}${el.querySelector(".qtw").outerHTML}</div>`);
+  $("#qQc").onclick = () => qPrint(`<div class="qp-doc qp-cards">${L.map(l => `<div>${DJCQR.svg("DJC" + l.c, 2)}<b>${esc(l.name)}</b><small>${esc(c.name)} · No. ${l.n}</small></div>`).join("")}</div>`);
+}
+
+/* ---------- attendance ---------- */
+function qTabAtt(el) {
+  const D = qDb(); if (!D.classes.length) { el.innerHTML = qEmpty("✅", "No classes yet", "Add a class first in the Classes tab."); return; }
+  el.innerHTML = `<div class="qtop"><div><h2>Class attendance</h2><small>Scan the QR code at the back of the school ID</small></div></div><div class="qform"><label>Class<select id="qC">${D.classes.map(c => `<option value="${c.id}" ${c.id === QT.ac ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label><label>Date<input type="date" id="qD" value="${qToday()}" max="${qToday()}"></label><label>Subject<input id="qS" maxlength="60" value="${esc(D.subj || "")}" placeholder="Example: General Math"></label><label>Late after (optional)<input type="time" id="qLt"></label></div><div class="qrow end"><button class="qb" id="qGo">✅ Take attendance</button></div>
+  ${D.att.length ? `<h4>Saved attendance</h4><div class="qlist">${D.att.slice(0, 60).map(a => { const c = qCls(a.cls), n = qCount(a, c); return `<div class="qitem"><div class="qi-t"><b>${esc(c.name)} · ${esc(a.subj)}</b><small>${qDate(a.ymd)} · Present ${n.P} · Late ${n.L} · Absent ${n.A} · Not scanned ${n.N}${a.sent ? " · Sent to Adviser ✓" : ""}</small></div><div class="qrow"><button class="qb ghost" data-o="${a.id}">Open</button><button class="qb red" data-d="${a.id}" aria-label="Delete">🗑</button></div></div>`; }).join("")}</div>` : ""}`;
+  $("#qGo").onclick = () => { const cls = $("#qC").value, ymd = $("#qD").value, subj = $("#qS").value.trim(), lt = $("#qLt").value; if (!ymd) return toast("Choose the date"); if (ymd > qToday()) return toast("The date is in the future"); if (!subj) { toast("Type the subject"); return $("#qS").focus(); } QT.ac = cls; D.subj = subj; let a = D.att.find(q => q.cls === cls && q.ymd === ymd && q.subj.toLowerCase() === subj.toLowerCase()); if (!a) { a = { id: rid(8), cls, ymd, subj, r: {} }; D.att.unshift(a); } a.lt = lt || a.lt || ""; qSave(); qAttView(a); };
+  el.querySelectorAll("[data-o]").forEach(b => b.onclick = () => qAttView(D.att.find(a => a.id === b.dataset.o))); el.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { if (await qAsk("Delete this attendance?", "It will be deleted from this device only. What you already sent to the adviser stays there.", "Delete", "Keep it", true)) { D.att = D.att.filter(a => a.id !== b.dataset.d); qSave(); viewQrtHome("att"); } });
+}
+function qCount(a, c) { const o = { P: 0, L: 0, A: 0, N: 0 }; qLive(c).forEach(l => o[(a.r[l.n] || {}).v || "N"]++); return o; }
+const Q_AT = { P: "Present", L: "Late", A: "Absent", N: "Not scanned" };
+function qAttView(a) {
+  const c = qCls(a.cls), el = qSub("Attendance", `${c.name} · ${a.subj} · ${qDate(a.ymd)}`, () => viewQrtHome("att")), L = qSort(qLive(c)); let hold = {}, paused = false;
+  el.innerHTML = `<div class="qscan"><div class="qcam sq"><video id="qV" playsinline muted></video><div class="qaim"></div><div class="qmsg" id="qMsg">Camera is off</div></div><div class="qside"><div class="qstats four" id="qSt"></div><div class="qrow"><button class="qb" id="qOn">📷 Start scanning</button><button class="qb ghost" id="qL" hidden>🔦 Light</button><button class="qb ghost" id="qAb">Mark not scanned as absent</button></div><p class="qnote">Tap a status to change it by hand. ${a.lt ? `Scans after ${esc(a.lt)} are marked Late.` : ""}</p></div></div><div class="qatt" id="qAl"></div><div class="qrow end"><button class="qb ghost" id="qXl">📗 Save (Excel)</button><button class="qb ghost" id="qPd">📕 Save (PDF)</button><button class="qb green" id="qSe">📤 Send to Adviser</button></div>`;
+  const say = (t, k = "") => { const m = $("#qMsg"); if (m) { m.textContent = t; m.className = "qmsg " + k; } }, V = $("#qV"), st = l => (a.r[l.n] || {}).v || "N";
+  const draw = () => { const n = qCount(a, c); $("#qSt").innerHTML = ["P", "L", "A", "N"].map(k => `<div class="s${k}"><b>${n[k]}</b><small>${Q_AT[k]}</small></div>`).join(""); $("#qAl").innerHTML = ["M", "F"].map(s => { const G = L.filter(l => (l.sex === "F" ? "F" : "M") === s); return G.length ? `<h4>${s === "M" ? "Boys" : "Girls"} (${G.length})</h4><div class="qag">${G.map(l => `<button class="qa s${st(l)}" data-n="${l.n}"><span>${esc(l.name)}<small>${(a.r[l.n] || {}).t || ""}</small></span><b>${Q_AT[st(l)]}</b></button>`).join("")}</div>` : ""; }).join(""); el.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { const n = +b.dataset.n, v = (a.r[n] || {}).v; if (v === "A") delete a.r[n]; else a.r[n] = { v: !v ? "P" : v === "P" ? "L" : "A", t: v ? (a.r[n].t || "") : a.ymd === qToday() ? qHm() : "" }; a.sent = 0; qSave(); draw(); }); }; draw();
+  const got = t => { const k = /^DJC([0-9A-Z]{12})$/.exec(t); if (!k) return say("This is not a DJC school ID QR code", "bad"); const l = L.find(q => q.c === k[1]); if (!l) return say("This learner is not in this class list", "bad"); if (Date.now() - (hold[l.n] || 0) < 4000) return; hold[l.n] = Date.now(); const o = a.r[l.n]; if (o && (o.v === "P" || o.v === "L")) return say(`${l.name} is already recorded`, "ok"); const h = qHm(), late = a.ymd === qToday() && a.lt && h > a.lt; a.r[l.n] = { v: late ? "L" : "P", t: h }; a.sent = 0; qSave(); draw(); say(`${l.name}: ${late ? "Late" : "Present"} ✓`, "ok"); AUDIO.sfx("correct"); navigator.vibrate?.(60); };
+  $("#qOn").onclick = () => { $("#qOn").disabled = true; say("Starting the camera…"); qCam(V).then(cam => { say("Show the QR code at the back of the ID"); if (cam.torch) { let v = false; $("#qL").hidden = false; $("#qL").onclick = () => cam.torch(v = !v); } const loop = async () => { if (!V.isConnected) return; if (V.videoWidth) { try { const t = await qReadQr(V, V.videoWidth, V.videoHeight); if (t) got(t); } catch { say("The QR reader could not load. Check the internet connection.", "bad"); } } timers.push(setTimeout(loop, 160)); if (timers.length > 200) timers.splice(0, 150); }; loop(); }).catch(e => { if ($("#qOn")) $("#qOn").disabled = false; if (e.message) say(e.message.replace(", or use “Choose photos”", "").replace(" Use “Choose photos” instead.", ""), "bad"); }); };
+  qAttView.got = got; // used by the tests
+  $("#qAb").onclick = async () => { const n = L.filter(l => st(l) === "N"); if (!n.length) return toast("Everyone already has a status"); if (await qAsk("Mark as absent?", `${n.length} learner(s) who were not scanned will be marked Absent.`, "Mark absent")) { n.forEach(l => a.r[l.n] = { v: "A", t: "" }); a.sent = 0; qSave(); draw(); } };
+  const n = () => qCount(a, c), line = () => { const k = n(); return `Present: ${k.P}   Late: ${k.L}   Absent: ${k.A}   Not scanned: ${k.N}`; };
+  $("#qXl").onclick = () => qXlsx([{ name: "Attendance", cols: [6, 38, 6, 14, 10], rows: [[{ v: "Class Attendance", s: 1 }], [`${c.name}  |  ${a.subj}  |  ${qDate(a.ymd)}`], [line()], [], ["No.", "Learner", "Sex", "Status", "Time"].map(v => ({ v, s: 2 })), ...L.map((l, i) => [{ v: i + 1, s: 4 }, { v: l.name, s: 3 }, { v: l.sex, s: 4 }, { v: Q_AT[st(l)], s: 4 }, { v: (a.r[l.n] || {}).t || "", s: 4 }])] }], `Attendance ${c.name} ${a.subj} ${a.ymd}`);
+  $("#qPd").onclick = () => qPrint(`<div class="qp-doc">${qHead("Class Attendance", [c.name, a.subj, qDate(a.ymd)])}<p class="qp-l">${esc(line())}</p><table class="qt"><thead><tr><th>No.</th><th class="l">Learner</th><th>Sex</th><th>Status</th><th>Time</th></tr></thead><tbody>${L.map((l, i) => `<tr><td>${i + 1}</td><td class="l">${esc(l.name)}</td><td>${l.sex}</td><td>${Q_AT[st(l)]}</td><td>${esc((a.r[l.n] || {}).t || "")}</td></tr>`).join("")}</tbody></table><div class="qp-sig"><span>${esc((AUTH.user && AUTH.user.name) || "")}</span><small>Teacher</small></div></div>`);
+  $("#qSe").onclick = async e => { const b = e.currentTarget; if (!c.q) return qModal('<h3>This class is a typed list</h3><p>Use “Get from One Click” in the Classes tab, so the attendance can go to the adviser\'s SF2.</p><div class="qrow end"><button class="qb" data-x>OK</button></div>'); if (!qDb().link) { toast("Connect DJC One Click first"); return viewQrtHome("link"); } const k = n(); if (k.P + k.L + k.A === 0) return toast("Nobody has been scanned or marked yet");
+    if (!await qAsk("Send to Adviser?", `${line()}\n\nAbsent, late and not scanned learners will be shown in yellow in the adviser's SF2. If you are the adviser, Absent and Late are also marked as X and L. Old marks are never replaced.`, "Send")) return;
+    qRun(b, "Sending…", async () => { const rows = {}; L.forEach(l => { if (a.r[l.n]) rows[l.c] = a.r[l.n].v; }); const r = await qApi({ a: "attendance", q: c.q, ymd: a.ymd, subject: a.subj, rows }); a.sent = 1; qSave(); qModal(`<h3>✅ Sent to ${esc(r.own ? "your SF2" : r.adviser || "the adviser")}</h3><p>${r.flagged} learner(s) shaded yellow in the SF2.${r.own ? `<br>${r.marked} mark(s) added (X or L).` : "<br>The adviser will check and mark them."}${r.kept ? `<br>${r.kept} old mark(s) were different and were kept.` : ""}</p><div class="qrow end"><button class="qb" data-x>Done</button></div>`); }); };
+}
+
+/* ---------- One Click tab, backup ---------- */
+function qTabLink(el) {
+  const D = qDb(), K = D.link;
+  el.innerHTML = `<div class="qtop"><div><h2>DJC One Click</h2><small>Class lists, ECR scores and SF2 attendance</small></div><span class="qpill ${K ? "ok" : "warn"}">${K ? "Connected" : "Not connected"}</span></div>${K ? `<p>Connected as <b>${esc(K.name || K.email)}</b><br><small>${esc(K.email)}</small></p><div class="qrow"><button class="qb ghost" id="qTs">↻ Test the connection</button><button class="qb red" id="qDc">Disconnect this device</button></div>` : `<ol class="qsteps"><li>Open <b>DJC ECR</b> in DJC One Click and enter your PIN.</li><li>Click <b>🔗 QRTestNGrade</b>, then <b>Get connect code</b> and <b>Copy</b>.</li><li>Paste it here and click <b>Connect</b>. The code works once, for 10 minutes.</li></ol><div class="qrow"><input class="qsel grow" id="qCo" autocomplete="off" spellcheck="false" placeholder="Paste the connect code here" aria-label="Connect code"><button class="qb" id="qCn">Connect</button></div>`}
+  <h4>Backup</h4><p class="qnote">Your classes, exams and scores are only on this device. Save a backup before you clear the browser or change phones. The file has learner names, so keep it private.</p><div class="qrow"><button class="qb ghost" id="qBu">💾 Save backup</button><button class="qb ghost" id="qRe">📂 Restore backup</button><button class="qb red" id="qEr">Erase from this device</button><input type="file" id="qRf" accept=".json,application/json" hidden></div>`;
+  if (K) { $("#qTs").onclick = e => qRun(e.currentTarget, "Testing…", async () => { const b = await qApi({ a: "boot" }); toast(`Connected ✓ ${b.ecr.length} class record(s)`); }); $("#qDc").onclick = async () => { if (!await qAsk("Disconnect this device?", "Your classes and scores stay here. You will need a new connect code to send again.", "Disconnect", "Cancel", true)) return; try { await qApi({ a: "bye" }); } catch { } D.link = null; qSave(); viewQrtHome("link"); }; }
+  else { const go2 = e => qRun($("#qCn"), "Connecting…", async () => { const m = /^(https:\/\/script\.google\.com\/(?:a\/macros\/[\w.\-]+|macros)\/s\/[\w\-]+\/exec)#([\w\-]{16,80})$/.exec($("#qCo").value.trim()); if (!m) throw new Error("This is not a connect code. Copy the whole code from DJC One Click, then paste it here."); const ua = navigator.userAgent, r = await qApi({ a: "pair", url: m[1], code: m[2], device: `GAMEHub on ${/Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iPhone or iPad" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "this device"}` }); D.link = { url: m[1], key: r.key, email: r.email, name: r.name }; qSave(); viewQrtHome("link"); toast("Connected ✓"); }); $("#qCn").onclick = go2; $("#qCo").onkeydown = e => { if (e.key === "Enter") go2(); }; }
+  $("#qBu").onclick = () => qDownload([JSON.stringify({ app: "QRTestNGrade", v: 1, at: new Date().toISOString(), exams: D.exams, classes: D.classes, att: D.att })], `QRTestNGrade backup ${qToday()}.json`, "application/json");
+  $("#qRe").onclick = () => $("#qRf").click(); $("#qRf").onchange = async e => { let d; try { d = JSON.parse(await e.target.files[0].text()); } catch { } e.target.value = ""; if (!d || d.app !== "QRTestNGrade" || !Array.isArray(d.exams) || !Array.isArray(d.classes) || !Array.isArray(d.att)) return toast("This is not a QRTestNGrade backup"); if (!await qAsk("Restore this backup?", `${d.classes.length} class(es) and ${d.exams.length} exam(s) from ${new Date(d.at).toLocaleString()}.\nThis replaces everything in QRTestNGrade on this device.`, "Restore", "Cancel", true)) return; const okId = v => /^[\w\-]{1,24}$/.test(v); if (![...d.classes, ...d.exams, ...d.att].every(o => o && okId(o.id)) || !qOkBackup(d)) return toast("The backup file is damaged"); Object.assign(D, { exams: d.exams, classes: d.classes, att: d.att }); qSave(); viewQrtHome("exams"); toast("Restored ✓"); };
+  $("#qEr").onclick = async () => { if (!await qAsk("Erase from this device?", "All classes, exams, scores and attendance of QRTestNGrade on this device will be deleted. This cannot be undone. Save a backup first if you still need them.", "Erase everything", "Cancel", true)) return; if (D.link) try { await qApi({ a: "bye" }); } catch { } localStorage.removeItem(qKey()); QT.db = null; viewQrtHome("exams"); };
+}
+
+function qOkBackup(d) { // a changed or damaged file must not get in
+  const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, L = /^[A-JT]*$/; try {
+    return d.classes.every(c => Array.isArray(c.learners) && c.learners.every(l => int(l.n, 1, 999) && /^[MF]$/.test(l.sex) && typeof l.name === "string")) && d.att.every(a => Object.values(a.r).every(r => /^[PLA]$/.test(r.v) && /^[\d:]*$/.test(r.t || "")))
+      && d.exams.every(x => /^[0-9A-Z]{5}$/.test(x.code) && int(x.sets, 1, 4) && x.parts.every(p => QC.PT[p.t] && QC.PT[p.t].ch.includes(p.ch) && int(p.n, 1, 100)) && Object.keys(x.keys).length === x.sets && Object.entries(x.keys).every(([s, K]) => /^[A-D]$/.test(s) && K.length === QC.total(x.parts) && K.every(k => L.test(k.a) && typeof k.p === "number")) && Object.values(x.res).every(R => Object.entries(R).every(([n, p]) => /^\d+$/.test(n) && x.keys[p.s] && /^[A-JT,]*$/.test(p.a) && (p.f || []).every(i => int(i, 0, 99)))));
+  } catch { return false; }
+}
+
+/* ---------- style ---------- */
+function qCss() {
+  if ($("#qCss")) return; const s = document.createElement("style"); s.id = "qCss"; s.textContent = `
+.qcard,.qbox{--qi:#231a45;--qm:#6a6188;--ql:#e4dff7;--qv:#6a4df0;background:#fff;color:var(--qi);border-radius:22px;padding:22px;box-shadow:0 7px 0 rgba(20,0,60,.3);text-align:left}
+.qcard h2,.qcard h3,.qcard h4,.qbox h3{color:var(--qi);text-shadow:none;margin:0}.qcard h4{margin:22px 0 10px;font-size:16px}.qcard small,.qbox small{color:var(--qm)}.qbox p{margin:10px 0;line-height:1.55}
+.qtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.qtabs button,.qseg button{border:0;cursor:pointer;font:800 15px "Nunito",sans-serif;border-radius:14px;padding:12px 18px;background:rgba(255,255,255,.16);color:#fff}.qtabs button.on{background:#fff;color:#4a2fd0}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.qtop>div:nth-child(2):not(.qrow){flex:1 1 200px}.qrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.qrow.end{justify-content:flex-end;margin-top:18px}.qcol{display:grid;gap:8px;margin-top:14px}
+.qb{border:0;cursor:pointer;border-radius:12px;padding:11px 16px;min-height:44px;font:800 14px "Nunito",sans-serif;background:var(--qv,#6a4df0);color:#fff;white-space:nowrap}.qb:hover{filter:brightness(1.08)}.qb:disabled{opacity:.5;cursor:default}.qb.ghost{background:#eeeafc;color:#3d2aa8}.qb.green{background:#0b7d6c}.qb.red{background:#fde8e8;color:#a81c2b}.qb.amber{background:#ffe08a;color:#4a3500}.qb.sm{min-height:36px;padding:7px 12px;font-size:13px}
+.qcard button:focus-visible,.qbox button:focus-visible,.qtabs button:focus-visible{outline:3px solid #00b4d8;outline-offset:2px}
+.qlist{display:grid;gap:10px}.qitem{display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:2px solid var(--ql);border-radius:16px;padding:14px 16px}.qi-t{flex:1 1 240px;min-width:0}.qi-t b{display:block;font-size:17px;overflow-wrap:anywhere}.qi-t small{display:block}.qbar{height:7px;border-radius:9px;background:var(--ql);margin:8px 0 4px;overflow:hidden}.qbar i{display:block;height:100%;background:#0b9a85}
+.qempty{text-align:center;padding:34px 12px}.qempty span{font-size:44px}.qempty b{display:block;font-size:19px;margin-top:6px}.qempty p{color:var(--qm);margin:6px auto 0;max-width:460px}
+.qform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.qform .w2{grid-column:span 2}.qform label,.qpart label{font-size:13px;font-weight:800;color:var(--qm);display:grid;gap:5px;min-width:0}.qcard input:not([type=checkbox]),.qbox input,.qcard select,.qbox select,.qbox textarea{width:100%;box-sizing:border-box;border:2px solid #d3caf3;border-radius:12px;padding:10px 12px;font:700 15px "Nunito",sans-serif;color:var(--qi);background:#fff;min-height:44px}.qsel{width:auto!important}.qsel.grow{flex:1 1 260px}#qFl{width:100%!important}
+.qchips{display:flex;gap:8px;flex-wrap:wrap}.qchip{display:flex;gap:8px;align-items:center;border:2px solid var(--ql);border-radius:12px;padding:9px 14px;font-weight:800;cursor:pointer}.qchip input{width:18px;height:18px}
+.qparts{display:grid;gap:8px;margin-bottom:10px}.qpart{display:flex;gap:10px;align-items:end;flex-wrap:wrap;background:#f7f5fe;border-radius:14px;padding:12px}.qpart>b{min-width:26px;padding-bottom:12px}.qpart>select{flex:1 1 170px;width:auto!important}.qpart label{flex:0 1 110px}
+.qnote{font-size:13px;color:var(--qm);line-height:1.5;margin:10px 0}.qnote.bad{color:#a81c2b;font-weight:800}.qwarn{background:#fff4d1;color:#5a4200;border-radius:12px;padding:10px 14px;font-size:14px}
+.qpill{background:#eeeafc;color:#3d2aa8;border-radius:99px;padding:7px 14px;font-weight:800;font-size:13px}.qpill.ok{background:#d9f5ee;color:#07574b}.qpill.warn{background:#ffeebc;color:#5a4200}.qpill.big{font-size:19px}.qcn{font-size:17px}
+.qseg{display:inline-flex;gap:4px;background:#eeeafc;border-radius:14px;padding:4px;margin:4px 0}.qseg button{background:none;color:#3d2aa8;padding:8px 14px;font-size:14px;border-radius:11px}.qseg button.on{background:#fff;box-shadow:0 1px 5px #0002}
+.qkeys{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;margin-top:12px}.qk-h{grid-column:1/-1;font-weight:900;color:#4a2fd0;margin-top:8px}.qk{display:flex;align-items:center;gap:8px;border:2px solid var(--ql);border-radius:14px;padding:6px 10px}.qk>b{min-width:24px;text-align:right}.qk>span{display:flex;gap:4px;flex-wrap:wrap;flex:1}.qk span button{width:34px;height:34px;border-radius:50%;border:2px solid #cfc5f3;background:#fff;color:#4b3f78;font:800 13px "Nunito",sans-serif;cursor:pointer;padding:0}.qk span button.on{background:#4a2fd0;border-color:#4a2fd0;color:#fff}.qk .good{background:#0b7d6c!important;border-color:#0b7d6c!important;color:#fff!important}.qk .wrong{background:#c62839!important;border-color:#c62839!important;color:#fff!important}.qk .want{border-color:#0b7d6c!important;border-style:dashed!important}.qk.unc{background:#fff4c2;border-color:#e6c200}.qk input{width:58px!important;min-height:34px!important;padding:4px 6px!important;text-align:center}.qk-b{border:0;background:none;font-size:20px;color:#cfc5f3;cursor:pointer;padding:4px}.qk-b.on{color:#e0a100}
+.qkeys.small{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.qdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:8px;vertical-align:-1px}.qdot.g{background:#0b7d6c}.qdot.r{background:#c62839}.qdot.y{background:#ffe066}
+.qprev{background:#efecfa;border-radius:16px;padding:16px;display:flex;justify-content:center;max-height:560px;overflow:auto}.qprev svg{background:#fff;box-shadow:0 3px 16px #0003;height:auto;max-width:100%;flex:none}
+.qscan{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:18px}.qcam{position:relative;background:#120c2b;border-radius:18px;overflow:hidden;min-height:260px;display:grid;place-items:center}.qcam video,.qcam canvas{grid-area:1/1;width:100%;height:auto;max-height:70vh;object-fit:contain;display:block}.qcam canvas{pointer-events:none}.qcam.sq video{max-height:44vh}.qaim{grid-area:1/1;width:min(46%,200px);aspect-ratio:1;border:4px solid #ffffffb0;border-radius:18px;z-index:1}.qmsg{position:absolute;left:10px;right:10px;bottom:10px;background:#000000b8;color:#fff;border-radius:12px;padding:10px 14px;text-align:center;font-weight:800;z-index:2}.qmsg.ok{background:#075f51f0}.qmsg.bad{background:#8f1424f0}
+.qlog{display:grid;gap:6px;max-height:46vh;overflow:auto}.qlg{border:0;cursor:pointer;text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:#e8f8f4;color:var(--qi);border-radius:12px;padding:10px 14px;font:700 14px "Nunito",sans-serif}.qlg small{grid-column:1/-1;color:#5a4200!important}.qlg.warn{background:#fff4c2}.qlg.bad{background:#fde8e8}
+.qstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:14px 0}.qstats.four{grid-template-columns:repeat(4,1fr);margin-top:0}.qstats div{background:#f4f1fd;border-radius:14px;padding:12px 8px;text-align:center}.qstats b{display:block;font-size:22px}.qstats .sP{background:#d9f5ee}.qstats .sL{background:#ffe9c7}.qstats .sA{background:#fde0e3}.qstats .sN{background:#fff6b8}
+.qtw{overflow:auto;border:2px solid var(--ql);border-radius:14px}.qt{width:100%;border-collapse:collapse;font-size:14px;color:#231a45}.qt th{background:#4a2fd0;color:#fff;text-align:center;padding:10px 8px;font-size:13px}.qt td{padding:7px 8px;text-align:center;border-top:1px solid #e4dff7}.qt th.l,.qt td.l{text-align:left}.qdis span{display:inline-block;margin:1px 6px 1px 0;white-space:nowrap;color:#6a6188}.qdis .k{color:#07574b;font-weight:900}.qdec{border-radius:99px;padding:3px 10px;font-weight:800;font-size:12px;background:#eeeafc}.qdec.Retain{background:#d9f5ee;color:#07574b}.qdec.Reject{background:#fde0e3;color:#8f1424}.qdec.Revise{background:#ffeebc;color:#5a4200}
+.qag{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}.qa{border:2px solid var(--ql);background:#fff;color:var(--qi);border-radius:13px;padding:9px 14px;min-height:50px;display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;cursor:pointer;font:700 14px "Nunito",sans-serif}.qa span{min-width:0;overflow-wrap:anywhere}.qa small{display:block}.qa b{white-space:nowrap}.qa.sP{background:#e8f8f4;border-color:#a9e2d4}.qa.sL{background:#fff1da;border-color:#f3c983}.qa.sA{background:#fdebed;border-color:#f1a9b1}.qa.sN{background:#fffbdc;border-color:#ecdc7a}
+.qmod{position:fixed;inset:0;z-index:400;background:rgba(14,6,40,.66);display:grid;place-items:center;padding:14px}.qbox{width:min(520px,100%);max-height:92vh;overflow:auto;box-sizing:border-box}.qbox.wide{width:min(980px,100%)}.qpick{display:grid;gap:6px;max-height:46vh;overflow:auto;margin-top:10px}.qpick button{border:2px solid var(--ql);background:#fff;color:var(--qi);border-radius:12px;padding:10px 14px;text-align:left;cursor:pointer;font:700 15px "Nunito",sans-serif}.qpick button[hidden]{display:none}.qpick small{display:block}.qth{max-width:100%;max-height:52vh;border-radius:12px;display:block;margin:0 auto 10px}.qrev{display:grid;gap:14px}.qrev .qth{position:static}@media(min-width:900px){.qrev:has(img){grid-template-columns:320px 1fr}}.qsteps{line-height:1.9;padding-left:22px}
+@media(max-width:760px){.qscan{grid-template-columns:1fr}.qcard{padding:16px}.qform .w2{grid-column:auto}.qtabs button{flex:1 1 44%;padding:11px 8px}.qstats.four{grid-template-columns:repeat(2,1fr)}}
+#qPrint{display:none}@page qa4{size:A4 portrait;margin:0}@page qdoc{size:A4 portrait;margin:12mm}@page qland{size:A4 landscape;margin:12mm}
+@media print{body.q-print>*:not(#qPrint){display:none!important}html:has(body.q-print),body.q-print{background:#fff!important;padding:0!important;margin:0!important;height:auto!important;overflow:visible!important;display:block!important}body.q-print::before,body.q-print::after{display:none!important}body.q-print #qPrint{display:block;color:#000;background:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qp-a4{page:qa4;width:210mm;height:296.9mm;overflow:hidden;break-after:page;position:relative;display:flex;flex-wrap:wrap;align-content:flex-start}.qp-a4:last-child{break-after:auto}.qp-a4 svg{display:block;flex:none}.qp-a4.p4::before,.qp-a4.p4::after,.qp-a4.p2::after{content:"";position:absolute;border:0 dashed #aaa}.qp-a4.p4::before{left:105mm;top:0;height:100%;border-left-width:.2mm}.qp-a4.p4::after,.qp-a4.p2::after{top:148.5mm;left:0;width:100%;border-top-width:.2mm}
+.qp-doc{page:qdoc}#qPrint.land .qp-doc{page:qland}.qp-head{text-align:center;margin-bottom:5mm}.qp-head h1{font-size:16pt;margin:1mm 0;color:#000;text-shadow:none}.qp-head p,.qp-l{font-size:10pt;margin:0 0 3mm}#qPrint .qtw{border:0;overflow:visible}#qPrint .qt{font-size:9.5pt}#qPrint .qt th{background:#e9e5f9;color:#000;border:.2mm solid #555;padding:1.4mm}#qPrint .qt td{border:.2mm solid #555;padding:1.1mm 1.4mm}#qPrint .qt tr{break-inside:avoid}#qPrint .qt button{display:none}#qPrint .qt:has(button) th:last-child,#qPrint .qt:has(button) td:last-child{display:none}#qPrint .qstats{display:flex;gap:2mm;margin:0 0 4mm}#qPrint .qstats div{flex:1;border:.2mm solid #999;padding:1.5mm;background:none}#qPrint .qstats b{font-size:12pt}#qPrint .qnote{font-size:8pt;color:#333}.qp-sig{margin-top:14mm;width:70mm;text-align:center}.qp-sig span{display:block;border-bottom:.3mm solid #000;font-weight:700;text-transform:uppercase;min-height:5mm}.qp-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}.qp-cards div{border:.2mm dashed #888;padding:2.5mm;text-align:center;break-inside:avoid;font-size:8pt}.qp-cards svg{width:26mm;height:26mm;display:block;margin:0 auto 1mm}.qp-cards b,.qp-cards small{display:block}}`; document.head.appendChild(s);
+}
+
 /* ===================== DJC CHRISTMAS PARTY RAFFLE (password protected) ===================== */
 const XR_KEY = "djc_xmasraffle", XR_PATH = "rooms/841225/xmasraffle", XR_HASH = "4e7fd341b5813a112c19f88a866bf2bbbee72f5d44ba94f17a754b302454f7aa", XR_MAX = 100;
 async function xrHash(s) { try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); } catch { return s.split("").reverse().join("") === "yenaj" ? XR_HASH : ""; } }
@@ -4202,6 +4746,7 @@ const NAV = [
   { id: "frizie", ic: "🔍", t: "Frizie" },
   { id: "board", ic: "📌", t: "PadBoard" },
   { id: "laro", ic: "🧩", t: "LaroLab" },
+  { id: "qrt", ic: "📝", t: "QRTestNGrade" },
   { id: "kit", ic: "🎒", t: "DJCKit", badge: "Soon" },
   { sec: "Games" },
   { id: "words", ic: "🔤", t: "Word Games", kids: [{ id: "spell", t: "Spelling Race", dot: "#FFB703" }, { id: "wordle", t: "Wordle", dot: "#26890C" }] },
